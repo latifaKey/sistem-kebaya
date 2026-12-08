@@ -4,9 +4,10 @@ import { X, ChevronLeft, ChevronRight, CheckCircle2, AlertCircle, Calendar, Cloc
 export function ProductDetailModal({ kebaya, onClose, onOpenBooking, onOpenAppointment }) {
   if (!kebaya) return null;
 
+  const now = new Date();
   const [activeImageIdx, setActiveImageIdx] = useState(0);
-  const [selectedMonth, setSelectedMonth] = useState(10); // 0-indexed: 10 is November 2026
-  const [selectedYear, setSelectedYear] = useState(2026);
+  const [selectedMonth, setSelectedMonth] = useState(now.getMonth());
+  const [selectedYear, setSelectedYear] = useState(now.getFullYear());
   const [selectedRentalDate, setSelectedRentalDate] = useState(null);
 
   // Month names
@@ -106,13 +107,16 @@ export function ProductDetailModal({ kebaya, onClose, onOpenBooking, onOpenAppoi
                   className="w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
                 />
 
-                {/* Status Badge */}
+                {/* Status Badge — Frosted Glass */}
                 <div className="absolute top-3 left-3">
-                  <span className={`px-3 py-1 rounded-full text-xs font-semibold tracking-wide uppercase shadow-sm ${
+                  <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-medium tracking-widest uppercase bg-white/80 backdrop-blur-md border border-white/60 shadow-2xs ${
                     kebaya.status === 'Available'
-                      ? 'bg-emerald-600 text-white'
-                      : 'bg-amber-600 text-white'
+                      ? 'text-stone-700'
+                      : 'text-amber-800'
                   }`}>
+                    <span className={`w-1.5 h-1.5 rounded-full ${
+                      kebaya.status === 'Available' ? 'bg-emerald-500/80' : 'bg-amber-500'
+                    }`} />
                     {kebaya.status === 'Available' ? 'Available' : 'Maintenance'}
                   </span>
                 </div>

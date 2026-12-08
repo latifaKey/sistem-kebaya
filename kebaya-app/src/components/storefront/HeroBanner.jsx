@@ -1,7 +1,8 @@
 import React from 'react';
 import { ArrowRight, ShieldCheck, Heart, Award, CalendarDays, Sparkles } from 'lucide-react';
+import { STUDIO_CONFIG } from '../../data/financialData';
 
-export function HeroBanner({ onExploreCatalog, onOpenAppointment }) {
+export function HeroBanner({ onExploreCatalog, onOpenAppointment, studioConfig = STUDIO_CONFIG }) {
   return (
     <section className="relative overflow-hidden bg-gradient-to-b from-[#FDF9F8] via-[#FAF3F2] to-[#FAF7F5] pt-12 pb-20 border-b border-[#F0E2E5]">
       {/* Subtle Background Glows */}
@@ -15,16 +16,16 @@ export function HeroBanner({ onExploreCatalog, onOpenAppointment }) {
           <div className="lg:col-span-7 space-y-6 text-center lg:text-left">
             <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full btn-glass text-[#7A1C30] text-[11px] font-semibold tracking-widest uppercase">
               <span className="w-1.5 h-1.5 rounded-full bg-[#7A1C30]" />
-              <span>Bywazu Attire &bull; Persewaan Kebaya Modern Mojokerto</span>
+              <span>Koleksi Kebaya Couture &bull; Free Resize &amp; Laundry</span>
             </div>
 
             <h1 className="font-serif text-3xl sm:text-5xl lg:text-6xl font-bold text-stone-900 leading-[1.15]">
-              Sewa Kebaya Modern, <br className="hidden sm:inline" />
-              <span className="italic font-normal text-[#7A1C30]">Sempurna</span> di Hari Kelulusan & Lamaran.
+              {studioConfig.heroTitle} <br className="hidden sm:inline" />
+              <span className="italic font-normal text-[#7A1C30]">{studioConfig.heroHighlight}</span> {studioConfig.heroTitleSuffix}
             </h1>
 
             <p className="text-base sm:text-lg text-stone-600 max-w-xl mx-auto lg:mx-0 leading-relaxed font-light">
-              Menyewakan berbagai model kebaya modern & kutubaru premium untuk wisuda, lamaran, dan formal di Mojokerto. Lengkap dengan fasilitas <strong>Free Resize</strong>, <strong>Free Laundry</strong>, dan layanan fitting studio 1-on-1.
+              {studioConfig.heroDesc}
             </p>
 
             {/* CTA Buttons with Glassmorphism */}
@@ -72,9 +73,9 @@ export function HeroBanner({ onExploreCatalog, onOpenAppointment }) {
               <div className="rounded-3xl overflow-hidden shadow-2xl border border-white/80 bg-white group">
                 <div className="relative aspect-4/5 overflow-hidden">
                   <img
-                    src="/images/bywazu/bywazu_ariana_rose_gold.jpg"
-                    alt="Model Kebaya Bywazu Attire"
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+                    src="/images/bywazu/bywazu_ariana_rose_pink.jpg"
+                    alt="Model Kebaya Ariana Rose Gold Bywazu Attire"
+                    className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-700"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-stone-900/60 via-transparent to-transparent" />
 

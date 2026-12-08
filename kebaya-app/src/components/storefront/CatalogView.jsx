@@ -2,12 +2,47 @@ import React, { useState } from 'react';
 import { Search, Calendar, Filter, Sparkles, ChevronRight, Check, Eye } from 'lucide-react';
 import { CATEGORIES, SIZES } from '../../data/kebayaData';
 
-export function CatalogView({ kebayas, onSelectKebaya }) {
+export function CatalogView({ kebayas, bookings = [], onSelectKebaya }) {
+  const getTodayStr = () => {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, '0');
+    const d = String(now.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  };
+
+  const todayStr = getTodayStr();
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState('Semua Kategori');
+  const [selectedCategory, setSelectedCategory] = useState('Semua Koleksi');
   const [selectedSize, setSelectedSize] = useState('Semua Ukuran');
-  const [filterDate, setFilterDate] = useState('');
+  const [filterDate, setFilterDate] = useState(todayStr);
   const [sortBy, setSortBy] = useState('popular'); // popular, price-asc, price-desc
+
+  const isBookedOnDate = (kebaya, dateStr) => {
+    if (!dateStr) return false;
+    const inKebayaDates = (kebaya.bookedDates || []).some(
+      (b) => dateStr >= b.start && dateStr <= (b.bufferEnd || b.end)
+    );
+    if (inKebayaDates) return true;
+
+    return bookings.some((b) => {
+      if (b.kebayaId !== kebaya.id) return false;
+      if (b.status === 'Cancelled' || b.status === 'Completed') return false;
+      const start = (b.pickupDate || '').split(' ')[0];
+      const end = (b.returnDate || '').split(' ')[0];
+      return start && end && dateStr >= start && dateStr <= end;
+    });
+  };
+
+  const formatDisplayDate = (dateStr) => {
+    if (!dateStr) return '';
+    const [y, m, d] = dateStr.split('-').map(Number);
+    return new Date(y, m - 1, d).toLocaleDateString('id-ID', {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric'
+    });
+  };
 
   // Filter kebayas
   const filteredKebayas = kebayas.filter(k => {
@@ -18,7 +53,7 @@ export function CatalogView({ kebayas, onSelectKebaya }) {
       k.color.toLowerCase().includes(searchQuery.toLowerCase());
 
     // Category
-    const matchCat = selectedCategory === 'Semua Kategori' ||
+    const matchCat = selectedCategory === 'Semua Koleksi' ||
       k.category.toLowerCase() === selectedCategory.toLowerCase() ||
       (k.subcategory && k.subcategory.toLowerCase().includes(selectedCategory.toLowerCase()));
 
@@ -30,16 +65,14 @@ export function CatalogView({ kebayas, onSelectKebaya }) {
     else if (selectedSize.includes('XL/')) matchSize = k.measurements.bust >= 106;
 
     // Date Availability check
-    let matchDate = true;
-    if (filterDate) {
-      const isBooked = (k.bookedDates || []).some(b => {
-        return (filterDate >= b.start && filterDate <= (b.bufferEnd || b.end));
-      });
-      if (isBooked) matchDate = false;
-    }
+    const matchDate = !filterDate || !isBookedOnDate(k, filterDate);
 
     return matchSearch && matchCat && matchSize && matchDate;
   });
+
+  const bookedCountOnDate = filterDate
+    ? kebayas.filter((k) => isBookedOnDate(k, filterDate)).length
+    : 0;
 
   // Sort
   filteredKebayas.sort((a, b) => {
@@ -61,28 +94,45 @@ export function CatalogView({ kebayas, onSelectKebaya }) {
             CATALOG KOLEKSI
           </h2>
           <p className="text-xs sm:text-sm text-stone-500 mt-1">
-            Showing {filteredKebayas.length} of {kebayas.length} koleksi kebaya couture
+            Menampilkan <strong>{filteredKebayas.length}</strong> dari {kebayas.length} koleksi kebaya
+            {filterDate ? (
+              <span>
+                {' '}tersedia untuk <strong className="text-[#7A1C30]">{formatDisplayDate(filterDate)}</strong>
+                {bookedCountOnDate > 0 && (
+                  <span className="text-stone-400"> ({bookedCountOnDate} sedang disewa)</span>
+                )}
+              </span>
+            ) : null}
           </p>
         </div>
 
-        {/* Date Filter & Availability Check directly matching Video */}
-        <div className="bg-white p-3 rounded-2xl border border-[#DFCAD2] shadow-xs flex flex-wrap items-center gap-3">
+        {/* Date Filter & Availability Check */}
+        <div className="bg-white p-3 rounded-2xl border border-[#DFCAD2] shadow-xs flex flex-wrap items-center gap-2.5">
           <div className="flex items-center gap-2 text-xs font-semibold text-[#7A1C30]">
             <Calendar className="w-4 h-4" />
             <span>Cek Ketersediaan Tanggal:</span>
           </div>
           <input
             type="date"
+            min={todayStr}
             value={filterDate}
             onChange={(e) => setFilterDate(e.target.value)}
-            className="text-xs px-3 py-1.5 rounded-lg border border-stone-200 outline-hidden focus:border-[#7A1C30]"
+            className="text-xs px-3 py-1.5 rounded-lg border border-stone-200 outline-hidden focus:border-[#7A1C30] cursor-pointer"
           />
+          {filterDate !== todayStr && (
+            <button
+              onClick={() => setFilterDate(todayStr)}
+              className="text-[11px] font-medium text-[#7A1C30] hover:underline cursor-pointer"
+            >
+              Hari Ini
+            </button>
+          )}
           {filterDate && (
             <button
               onClick={() => setFilterDate('')}
-              className="text-[11px] text-stone-400 hover:text-stone-700 underline"
+              className="text-[11px] text-stone-400 hover:text-stone-700 underline cursor-pointer"
             >
-              Reset Tanggal
+              Semua Tanggal
             </button>
           )}
         </div>
@@ -166,20 +216,25 @@ export function CatalogView({ kebayas, onSelectKebaya }) {
                     className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500"
                   />
 
-                  {/* Badges matching video */}
-                  <div className="absolute top-3 left-3 flex flex-col gap-1.5">
-                    {isMaintenance ? (
-                      <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-500 text-white shadow-xs">
+                  {/* Badges — Frosted Glass Boutique Style */}
+                  <div className="absolute top-3 left-3 right-3 flex flex-wrap items-center gap-1.5">
+                    {isMaintenance && (
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-medium uppercase tracking-widest bg-white/80 backdrop-blur-md text-amber-800 border border-white/60 shadow-2xs">
+                        <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
                         Maintenance
                       </span>
-                    ) : (
-                      <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-600 text-white shadow-xs">
+                    )}
+
+                    {!isMaintenance && kebaya.isNew && (
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-medium uppercase tracking-widest bg-white/80 backdrop-blur-md text-stone-700 border border-white/60 shadow-2xs">
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500/80" />
                         New In
                       </span>
                     )}
 
-                    {kebaya.timesRented > 15 && (
-                      <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-[#7A1C30] text-rose-100 shadow-xs">
+                    {kebaya.timesRented >= 30 && (
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-medium uppercase tracking-widest bg-white/80 backdrop-blur-md text-[#7A1C30] border border-white/60 shadow-2xs">
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#9E3B50]/80" />
                         Favorite
                       </span>
                     )}
@@ -252,7 +307,7 @@ export function CatalogView({ kebayas, onSelectKebaya }) {
             Coba ubah kata kunci pencarian, filter tanggal atau kategori ukuran untuk melihat koleksi lainnya.
           </p>
           <button
-            onClick={() => { setSearchQuery(''); setSelectedCategory('Semua Kategori'); setSelectedSize('Semua Ukuran'); setFilterDate(''); }}
+            onClick={() => { setSearchQuery(''); setSelectedCategory('Semua Koleksi'); setSelectedSize('Semua Ukuran'); setFilterDate(''); }}
             className="mt-4 px-5 py-2 rounded-full bg-[#7A1C30] text-white text-xs font-semibold"
           >
             Reset Semua Filter

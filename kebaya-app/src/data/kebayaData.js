@@ -6,7 +6,7 @@ export const INITIAL_KEBAYA_LIST = [
     code: "BWZ-01",
     name: "Ariana Rose Gold",
     brand: "Bywazu Attire",
-    category: "Modern",
+    category: "Wisuda",
     subcategory: "Wisuda / Lamaran",
     color: "Rose Gold",
     colorHex: "#C98A7B",
@@ -25,8 +25,8 @@ export const INITIAL_KEBAYA_LIST = [
       wrist: 18,
     },
     images: [
-      "/images/bywazu/bywazu_ariana_rose_gold.jpg",
-      "/images/bywazu/bywazu_ariana_rose_pink.jpg"
+      "/images/bywazu/bywazu_ariana_rose_pink.jpg",
+      "/images/bywazu/bywazu_carrisa_dusty_pink.jpg"
     ],
     description: "Koleksi best-seller Ariana Series warna Rose Gold dari Bywazu Attire. Brokat mewah bertabur payet kristal halus, lengkap dengan selendang/tile sampir yang anggun untuk wisuda dan engagement.",
     includedItems: [
@@ -47,7 +47,7 @@ export const INITIAL_KEBAYA_LIST = [
     code: "BWZ-02",
     name: "Selena Burgundy",
     brand: "Bywazu Attire",
-    category: "Modern",
+    category: "Formal & Pesta",
     subcategory: "Wisuda / Formal",
     color: "Burgundy",
     colorHex: "#7A1C30",
@@ -87,7 +87,7 @@ export const INITIAL_KEBAYA_LIST = [
     code: "BWZ-03",
     name: "Ginela Maroon",
     brand: "Bywazu Attire",
-    category: "Modern",
+    category: "Lamaran",
     subcategory: "Lamaran / Tunangan",
     color: "Maroon",
     colorHex: "#6B1D28",
@@ -124,7 +124,7 @@ export const INITIAL_KEBAYA_LIST = [
     code: "BWZ-04",
     name: "Zizi Denim Blue",
     brand: "Bywazu Attire",
-    category: "Modern",
+    category: "Wisuda",
     subcategory: "Wisuda Sarjana",
     color: "Denim Blue",
     colorHex: "#4A6C88",
@@ -143,8 +143,8 @@ export const INITIAL_KEBAYA_LIST = [
       wrist: 18,
     },
     images: [
-      "/images/bywazu/bywazu_zizi_denim.jpg",
-      "/images/bywazu/bywazu_ginela_navy.jpg"
+      "/images/bywazu/bywazu_ginela_navy.jpg",
+      "/images/bywazu/bywazu_ariana_ice_blue.jpg"
     ],
     description: "Nuansa royal slate denim yang sangat estetik dan modern. Sangat diminati untuk busana wisuda kampus terkemuka di Jawa Timur dan luar kota.",
     includedItems: [
@@ -163,7 +163,7 @@ export const INITIAL_KEBAYA_LIST = [
     code: "BWZ-05",
     name: "Carrisa Dusty Pink",
     brand: "Bywazu Attire",
-    category: "Modern",
+    category: "Wisuda",
     subcategory: "Wisuda / Prewedding",
     color: "Dusty Pink",
     colorHex: "#D98897",
@@ -200,8 +200,8 @@ export const INITIAL_KEBAYA_LIST = [
     code: "BWZ-06",
     name: "Janggan Ningrat Emerald",
     brand: "Bywazu Attire",
-    category: "Tradisional",
-    subcategory: "Midodareni / Budaya",
+    category: "Formal & Pesta",
+    subcategory: "Midodareni / Formal",
     color: "Emerald Green",
     colorHex: "#1B4D3E",
     rentalPrice: 200000,
@@ -235,7 +235,7 @@ export const INITIAL_KEBAYA_LIST = [
     code: "BWZ-07",
     name: "Camilla Pink Nude",
     brand: "Bywazu Attire",
-    category: "Modern",
+    category: "Lamaran",
     subcategory: "Wisuda / Lamaran",
     color: "Pink Nude",
     colorHex: "#E2A9A3",
@@ -270,7 +270,7 @@ export const INITIAL_KEBAYA_LIST = [
     code: "BWZ-08",
     name: "Ariana Ice Blue",
     brand: "Bywazu Attire",
-    category: "Modern",
+    category: "Wisuda",
     subcategory: "Wisuda / Formal",
     color: "Ice Blue",
     colorHex: "#95B8D1",
@@ -306,7 +306,7 @@ export const INITIAL_KEBAYA_LIST = [
     code: "BWZ-09",
     name: "Ginela Luxury Black",
     brand: "Bywazu Attire",
-    category: "Kutubaru",
+    category: "Formal & Pesta",
     subcategory: "Gala / Resepsi",
     color: "Hitam",
     colorHex: "#1C1917",
@@ -341,8 +341,8 @@ export const INITIAL_KEBAYA_LIST = [
     code: "BWZ-10",
     name: "Selena Cream Nude",
     brand: "Bywazu Attire",
-    category: "Modern",
-    subcategory: "Engagement / Wisuda",
+    category: "Lamaran",
+    subcategory: "Lamaran / Wisuda",
     color: "Cream Nude",
     colorHex: "#E4D5C7",
     rentalPrice: 390000,
@@ -350,6 +350,7 @@ export const INITIAL_KEBAYA_LIST = [
     additionalDayPrice: 50000,
     rentalDurationDays: 3,
     status: "Available",
+    isNew: true,
     timesRented: 28,
     measurements: {
       bust: 98,
@@ -376,8 +377,8 @@ export const INITIAL_KEBAYA_LIST = [
     code: "BWZ-11",
     name: "Couple Set Kebaya + Kemeja Batik",
     brand: "Bywazu Attire",
-    category: "Pengantin",
-    subcategory: "Couple Package",
+    category: "Couple Set",
+    subcategory: "Lamaran / Wisuda Couple",
     color: "Burgundy & Black",
     colorHex: "#7A1C30",
     rentalPrice: 500000,
@@ -385,6 +386,7 @@ export const INITIAL_KEBAYA_LIST = [
     additionalDayPrice: 70000,
     rentalDurationDays: 3,
     status: "Available",
+    isNew: true,
     timesRented: 38,
     measurements: {
       bust: 104,
@@ -412,7 +414,7 @@ export const INITIAL_KEBAYA_LIST = [
     code: "BWZ-12",
     name: "Karina Sage Green",
     brand: "Bywazu Attire",
-    category: "Modern",
+    category: "Wisuda",
     subcategory: "Wisuda / Lamaran",
     color: "Sage Green",
     colorHex: "#8A9A86",
@@ -421,6 +423,7 @@ export const INITIAL_KEBAYA_LIST = [
     additionalDayPrice: 50000,
     rentalDurationDays: 3,
     status: "Available",
+    isNew: true,
     timesRented: 26,
     measurements: {
       bust: 96,
@@ -445,12 +448,11 @@ export const INITIAL_KEBAYA_LIST = [
 ];
 
 export const CATEGORIES = [
-  "Semua Kategori",
-  "Modern",
-  "Kutubaru",
-  "Tradisional",
+  "Semua Koleksi",
   "Wisuda",
-  "Pengantin"
+  "Lamaran",
+  "Couple Set",
+  "Formal & Pesta"
 ];
 
 export const SIZES = [

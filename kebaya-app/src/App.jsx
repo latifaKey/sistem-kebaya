@@ -30,15 +30,15 @@ import {
   BepAnalysisView,
   ReportsView,
   ActivityLogView,
-  SettingsView,
   RentalCalendarAdminView,
   InvoiceGeneratorListView
 } from './components/admin/AdditionalAdminViews';
+import { SettingsView } from './components/admin/SettingsView';
 
 // Data
 import { INITIAL_KEBAYA_LIST } from './data/kebayaData';
 import { INITIAL_BOOKINGS } from './data/bookingsData';
-import { INITIAL_NOTIFICATIONS } from './data/financialData';
+import { INITIAL_NOTIFICATIONS, STUDIO_CONFIG } from './data/financialData';
 
 export default function App() {
   // Mode: 'client' (Public Storefront) vs 'admin' (Studio Management)
@@ -54,6 +54,34 @@ export default function App() {
   const [kebayas, setKebayas] = useState(INITIAL_KEBAYA_LIST);
   const [bookings, setBookings] = useState(INITIAL_BOOKINGS);
   const [notifications, setNotifications] = useState(INITIAL_NOTIFICATIONS);
+  const [studioConfig, setStudioConfig] = useState(() => {
+    try {
+      const saved = localStorage.getItem('bywazu_studio_config');
+      return saved ? { ...STUDIO_CONFIG, ...JSON.parse(saved) } : STUDIO_CONFIG;
+    } catch {
+      return STUDIO_CONFIG;
+    }
+  });
+
+  const handleSaveStudioConfig = (nextConfig) => {
+    setStudioConfig(nextConfig);
+    try {
+      localStorage.setItem('bywazu_studio_config', JSON.stringify(nextConfig));
+    } catch {
+      // ignore storage errors
+    }
+    showToast('Pengaturan website & studio berhasil diperbarui!');
+  };
+
+  const handleResetStudioConfig = () => {
+    setStudioConfig(STUDIO_CONFIG);
+    try {
+      localStorage.removeItem('bywazu_studio_config');
+    } catch {
+      // ignore storage errors
+    }
+    showToast('Pengaturan dikembalikan ke konfigurasi awal.');
+  };
 
   // Active Modals
   const [detailKebaya, setDetailKebaya] = useState(null);
@@ -177,12 +205,14 @@ export default function App() {
             setActiveTab={setActiveClientTab}
             currentMode={currentMode}
             setCurrentMode={setCurrentMode}
+            studioConfig={studioConfig}
           />
 
           <main className="flex-1">
             {activeClientTab === 'catalog' && (
               <>
                 <HeroBanner
+                  studioConfig={studioConfig}
                   onExploreCatalog={() => {
                     const el = document.getElementById('catalog-section');
                     if (el) el.scrollIntoView({ behavior: 'smooth' });
@@ -192,6 +222,7 @@ export default function App() {
                 <div id="catalog-section">
                   <CatalogView
                     kebayas={kebayas}
+                    bookings={bookings}
                     onSelectKebaya={(k) => setDetailKebaya(k)}
                   />
                 </div>
@@ -209,8 +240,8 @@ export default function App() {
             )}
           </main>
 
-          <Footer />
-          <FloatingWhatsapp />
+          <Footer studioConfig={studioConfig} />
+          <FloatingWhatsapp studioConfig={studioConfig} />
 
           {/* Client Modals */}
           {detailKebaya && (
@@ -250,6 +281,7 @@ export default function App() {
           setActivePage={setActiveAdminPage}
           onExitToClient={() => setCurrentMode('client')}
           unpaidCount={unpaidCount}
+          studioConfig={studioConfig}
         >
           {activeAdminPage === 'dashboard' && (
             <DashboardView
@@ -347,7 +379,11 @@ export default function App() {
           )}
 
           {activeAdminPage === 'settings' && (
-            <SettingsView />
+            <SettingsView
+              studioConfig={studioConfig}
+              onSaveConfig={handleSaveStudioConfig}
+              onResetConfig={handleResetStudioConfig}
+            />
           )}
 
           {/* Admin Modals */}

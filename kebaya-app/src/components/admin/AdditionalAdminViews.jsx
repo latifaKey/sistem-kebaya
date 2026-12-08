@@ -380,78 +380,171 @@ export function InventoryStatusView({ kebayas }) {
 
 // 4. MAINTENANCE & LAUNDRY VIEW
 export function MaintenanceLaundryView() {
-  const maintenanceStages = [
+  const initialStages = [
     {
+      id: 0,
       title: "1. Baru Selesai Sewa (H+1)",
       desc: "Kebaya diterima kembali dari customer, inspeksi fisik noda & payet",
+      defaultNote: "Baru diterima kembali, menunggu inspeksi fisik",
       items: [
-        { code: "BWZ-02", name: "Selena Burgundy", customer: "Alma (Selesai Wisuda)", tgl: "10 Nov 2026", note: "Noda bedak ringan di kerah, perlu pre-spotting" }
+        { id: "m-1", code: "BWZ-02", name: "Selena Burgundy", customer: "Alma (Selesai Wisuda)", tgl: "10 Nov 2026", note: "Noda bedak ringan di kerah, perlu pre-spotting" }
       ]
     },
     {
+      id: 1,
       title: "2. Proses Cuci Dry Clean Khusus",
       desc: "Pencucian higienis tanpa air keras agar serat brokat dan manik kristal awet",
+      defaultNote: "Sedang dalam siklus pembersihan dry-clean steril",
       items: [
-        { code: "BWZ-03", name: "Ginela Maroon", customer: "Uzy Anisaul (Lamaran)", tgl: "09 Nov 2026", note: "Sedang dalam siklus pembersihan dry-clean steril" }
+        { id: "m-2", code: "BWZ-03", name: "Ginela Maroon", customer: "Uzy Anisaul (Lamaran)", tgl: "09 Nov 2026", note: "Sedang dalam siklus pembersihan dry-clean steril" }
       ]
     },
     {
+      id: 2,
       title: "3. Perbaikan Payet & Setrika Uap",
       desc: "Pengencangan payet kristal lepas dan steam press suhu terkontrol",
+      defaultNote: "Proses steam finish & pengecekan payet",
       items: [
-        { code: "BWZ-07", name: "Janggan Modern Hitam", customer: "Anisa N (Formal)", tgl: "08 Nov 2026", note: "Steam finish & perbaikan kancing samping" }
+        { id: "m-3", code: "BWZ-07", name: "Camilla Pink Nude", customer: "Anisa N (Formal)", tgl: "08 Nov 2026", note: "Steam finish & perbaikan kancing samping" }
       ]
     },
     {
+      id: 3,
       title: "4. QC Selesai & Ready Masuk Rak",
       desc: "QC 100% lolos, dimasukkan ke garment bag Bywazu siap dipesan kembali",
+      defaultNote: "Lolos QC, siap disimpan ke rak studio",
       items: [
-        { code: "BWZ-01", name: "Ariana Rose Gold", customer: "Fitri Hidayati", tgl: "07 Nov 2026", note: "Lolos QC, tersimpan di Rak A01 Home Studio Trowulan" }
+        { id: "m-4", code: "BWZ-01", name: "Ariana Rose Gold", customer: "Fitri Hidayati", tgl: "07 Nov 2026", note: "Lolos QC, tersimpan di Rak A01 Home Studio Trowulan" }
       ]
     }
   ];
 
+  const [stages, setStages] = useState(initialStages);
+  const [statusMessage, setStatusMessage] = useState(null);
+
+  const handleMoveItem = (stageIdx, itemId, direction) => {
+    const currentStage = stages[stageIdx];
+    const targetItem = currentStage.items.find(it => it.id === itemId);
+    if (!targetItem) return;
+
+    const targetIdx = stageIdx + direction;
+    const isCompleting = direction === 1 && stageIdx === stages.length - 1;
+    if (targetIdx < 0) return;
+
+    setStages(prev => prev.map((st, idx) => {
+      if (idx === stageIdx) {
+        return { ...st, items: st.items.filter(it => it.id !== itemId) };
+      }
+      if (!isCompleting && idx === targetIdx) {
+        return {
+          ...st,
+          items: [
+            ...st.items,
+            { ...targetItem, note: st.defaultNote }
+          ]
+        };
+      }
+      return st;
+    }));
+
+    if (isCompleting) {
+      setStatusMessage(`${targetItem.code} (${targetItem.name}) selesai QC & sudah masuk rak siap sewa!`);
+    } else if (direction === -1) {
+      setStatusMessage(`${targetItem.code} (${targetItem.name}) dikembalikan ke "${stages[targetIdx].title}".`);
+    } else {
+      setStatusMessage(`${targetItem.code} (${targetItem.name}) dipindahkan ke "${stages[targetIdx].title}".`);
+    }
+
+    setTimeout(() => setStatusMessage(null), 4000);
+  };
+
   return (
     <div className="p-4 sm:p-8 space-y-6">
-      <div>
-        <h2 className="font-serif text-2xl sm:text-3xl font-bold text-stone-900">
-          Alur Maintenance &amp; Free Laundry Bywazu
-        </h2>
-        <p className="text-xs text-stone-500 mt-0.5">
-          Proses pemeliharaan terstandarisasi untuk menjamin setiap kebaya diserahkan dalam kondisi 100% bersih, steril, dan wangi
-        </p>
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <div>
+          <h2 className="font-serif text-2xl sm:text-3xl font-bold text-stone-900">
+            Alur Maintenance &amp; Free Laundry Bywazu
+          </h2>
+          <p className="text-xs text-stone-500 mt-0.5">
+            Proses pemeliharaan terstandarisasi untuk menjamin setiap kebaya diserahkan dalam kondisi 100% bersih, steril, dan wangi
+          </p>
+        </div>
+
+        <button
+          onClick={() => {
+            setStages(initialStages);
+            setStatusMessage("Data antrean maintenance berhasil di-reset ke kondisi awal.");
+            setTimeout(() => setStatusMessage(null), 3000);
+          }}
+          className="self-start sm:self-auto px-3.5 py-1.5 rounded-full text-xs font-medium text-stone-600 bg-white border border-stone-200 hover:border-[#7A1C30] hover:text-[#7A1C30] transition-colors cursor-pointer"
+        >
+          Reset Antrean
+        </button>
       </div>
 
+      {statusMessage && (
+        <div className="px-4 py-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-medium flex items-center gap-2 animate-fadeIn">
+          <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0" />
+          <span>{statusMessage}</span>
+        </div>
+      )}
+
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        {maintenanceStages.map((stage, idx) => (
-          <div key={idx} className="bg-white rounded-3xl p-5 border border-stone-200/80 shadow-2xs flex flex-col justify-between">
+        {stages.map((stage, idx) => (
+          <div key={stage.id} className="bg-white rounded-3xl p-5 border border-stone-200/80 shadow-2xs flex flex-col justify-between">
             <div>
-              <div className="flex items-center gap-2 mb-1">
-                <span className="w-2 h-2 rounded-full bg-[#7A1C30]" />
-                <h3 className="font-serif font-bold text-sm text-stone-900">{stage.title}</h3>
+              <div className="flex items-center justify-between gap-2 mb-1">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="w-2 h-2 rounded-full bg-[#7A1C30] flex-shrink-0" />
+                  <h3 className="font-serif font-bold text-sm text-stone-900 truncate">{stage.title}</h3>
+                </div>
+                <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-stone-100 text-stone-600 flex-shrink-0">
+                  {stage.items.length}
+                </span>
               </div>
               <p className="text-[11px] text-stone-400 leading-relaxed mb-4">{stage.desc}</p>
 
               <div className="space-y-3">
-                {stage.items.map((it, i) => (
-                  <div key={i} className="p-3 rounded-2xl bg-stone-50 border border-stone-200/60 text-xs space-y-1.5">
-                    <div className="flex justify-between items-center">
-                      <span className="font-mono font-bold text-[#7A1C30] text-[11px]">{it.code}</span>
-                      <span className="text-[10px] text-stone-400">{it.tgl}</span>
+                {stage.items.length > 0 ? (
+                  stage.items.map((it) => (
+                    <div key={it.id} className="p-3 rounded-2xl bg-stone-50 border border-stone-200/60 text-xs space-y-2">
+                      <div className="flex justify-between items-center">
+                        <span className="font-mono font-bold text-[#7A1C30] text-[11px]">{it.code}</span>
+                        <span className="text-[10px] text-stone-400">{it.tgl}</span>
+                      </div>
+                      <div>
+                        <p className="font-bold text-stone-800">{it.name}</p>
+                        <p className="text-[10px] text-stone-500">Cust: {it.customer}</p>
+                      </div>
+                      <p className="text-[10px] text-emerald-800 italic bg-emerald-50/80 p-1.5 rounded-lg border border-emerald-100">
+                        {it.note}
+                      </p>
+                      <div className="flex items-center gap-1.5 pt-0.5">
+                        {idx > 0 && (
+                          <button
+                            onClick={() => handleMoveItem(idx, it.id, -1)}
+                            title="Kembalikan ke tahap sebelumnya"
+                            className="px-2.5 py-2 rounded-xl text-[11px] font-medium bg-white border border-stone-200 text-stone-600 hover:border-stone-400 hover:text-stone-900 transition-colors cursor-pointer"
+                          >
+                            &larr;
+                          </button>
+                        )}
+                        <button
+                          onClick={() => handleMoveItem(idx, it.id, 1)}
+                          className="flex-1 py-2 rounded-xl text-[11px] font-semibold bg-rose-50 text-[#7A1C30] hover:bg-[#7A1C30] hover:text-white transition-colors cursor-pointer"
+                        >
+                          {idx === stages.length - 1 ? 'Selesai & Masuk Rak ✓' : 'Update Progres →'}
+                        </button>
+                      </div>
                     </div>
-                    <p className="font-bold text-stone-800">{it.name}</p>
-                    <p className="text-[10px] text-stone-500">Cust: {it.customer}</p>
-                    <p className="text-[10px] text-emerald-800 italic bg-emerald-50/80 p-1.5 rounded-lg border border-emerald-100">
-                      {it.note}
-                    </p>
+                  ))
+                ) : (
+                  <div className="p-6 rounded-2xl border border-dashed border-stone-200 text-center text-[11px] text-stone-400">
+                    Tidak ada kebaya di tahap ini
                   </div>
-                ))}
+                )}
               </div>
             </div>
-
-            <button className="mt-4 w-full py-2 rounded-xl text-xs font-semibold bg-rose-50 text-[#7A1C30] hover:bg-rose-100 transition-colors">
-              Update Progres &rarr;
-            </button>
           </div>
         ))}
       </div>

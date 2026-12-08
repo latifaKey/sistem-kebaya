@@ -4,13 +4,13 @@ import { CATEGORIES } from '../../data/kebayaData';
 
 export function KebayaCatalogAdmin({ kebayas, onToggleStatus, onAddKebaya }) {
   const [search, setSearch] = useState('');
-  const [selectedCat, setSelectedCat] = useState('Semua Kategori');
+  const [selectedCat, setSelectedCat] = useState('Semua Koleksi');
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
 
   // New kebaya form
-  const [code, setCode] = useState('IV045');
+  const [code, setCode] = useState('BWZ-13');
   const [name, setName] = useState('');
-  const [category, setCategory] = useState('Modern');
+  const [category, setCategory] = useState('Wisuda');
   const [color, setColor] = useState('Emerald Green');
   const [bust, setBust] = useState('98');
   const [price, setPrice] = useState('350000');
@@ -19,7 +19,7 @@ export function KebayaCatalogAdmin({ kebayas, onToggleStatus, onAddKebaya }) {
     const matchSearch = k.name.toLowerCase().includes(search.toLowerCase()) ||
       k.code.toLowerCase().includes(search.toLowerCase()) ||
       k.color.toLowerCase().includes(search.toLowerCase());
-    const matchCat = selectedCat === 'Semua Kategori' || k.category === selectedCat;
+    const matchCat = selectedCat === 'Semua Koleksi' || k.category === selectedCat;
     return matchSearch && matchCat;
   });
 
@@ -61,7 +61,7 @@ export function KebayaCatalogAdmin({ kebayas, onToggleStatus, onAddKebaya }) {
 
   return (
     <div className="p-6 sm:p-8 space-y-6">
-      
+
       {/* Title & Actions directly matching frame 11 */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
@@ -79,7 +79,7 @@ export function KebayaCatalogAdmin({ kebayas, onToggleStatus, onAddKebaya }) {
             className="px-5 py-2.5 rounded-full btn-glass-primary text-xs font-bold uppercase tracking-wider shadow-md flex items-center gap-2 cursor-pointer"
           >
             <Plus className="w-4 h-4" />
-            <span>+ Tambah Kebaya</span>
+            <span>Tambah Kebaya</span>
           </button>
         </div>
       </div>
@@ -127,11 +127,12 @@ export function KebayaCatalogAdmin({ kebayas, onToggleStatus, onAddKebaya }) {
                   <div className="absolute top-2.5 right-2.5">
                     <button
                       onClick={() => onToggleStatus(k.id)}
-                      className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider transition-colors shadow-xs ${
-                        isMaint ? 'bg-amber-500 text-white' : 'bg-emerald-600 text-white'
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-medium uppercase tracking-widest bg-white/80 backdrop-blur-md border border-white/60 shadow-2xs transition-all hover:bg-white/95 cursor-pointer ${
+                        isMaint ? 'text-amber-800' : 'text-stone-700'
                       }`}
                       title="Klik untuk ubah status Available / Maintenance"
                     >
+                      <span className={`w-1.5 h-1.5 rounded-full ${isMaint ? 'bg-amber-500' : 'bg-emerald-500/80'}`} />
                       {k.status}
                     </button>
                   </div>
@@ -204,11 +205,10 @@ export function KebayaCatalogAdmin({ kebayas, onToggleStatus, onAddKebaya }) {
                     onChange={(e) => setCategory(e.target.value)}
                     className="w-full p-2.5 rounded-xl border border-stone-200 bg-white"
                   >
-                    <option value="Modern">Modern</option>
-                    <option value="Kutubaru">Kutubaru</option>
-                    <option value="Tradisional">Tradisional</option>
                     <option value="Wisuda">Wisuda</option>
-                    <option value="Pengantin">Pengantin</option>
+                    <option value="Lamaran">Lamaran</option>
+                    <option value="Couple Set">Couple Set</option>
+                    <option value="Formal & Pesta">Formal & Pesta</option>
                   </select>
                 </div>
               </div>

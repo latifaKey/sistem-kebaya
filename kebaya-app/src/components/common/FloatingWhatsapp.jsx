@@ -2,8 +2,8 @@ import React from 'react';
 import { MessageCircle } from 'lucide-react';
 import { STUDIO_CONFIG } from '../../data/financialData';
 
-export function FloatingWhatsapp() {
-  const waUrl = `https://api.whatsapp.com/send?phone=${STUDIO_CONFIG.whatsappNumber}&text=Halo%20Admin%20Bywazu%20Attire,%20saya%20ingin%20tanya%20seputar%20katalog%20sewa%20kebaya%20dan%20fitting%20studio%20Mojokerto.`;
+export function FloatingWhatsapp({ studioConfig = STUDIO_CONFIG }) {
+  const waUrl = `https://api.whatsapp.com/send?phone=${studioConfig.whatsappNumber}&text=Halo%20Admin%20${encodeURIComponent(studioConfig.name)},%20saya%20ingin%20tanya%20seputar%20katalog%20sewa%20kebaya%20dan%20fitting%20studio.`;
 
   return (
     <a

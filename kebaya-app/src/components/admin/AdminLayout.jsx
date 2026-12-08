@@ -20,18 +20,34 @@ import {
   ExternalLink,
   PanelLeftClose,
   PanelLeftOpen,
+  Menu,
   X
 } from 'lucide-react';
 import { STUDIO_CONFIG } from '../../data/financialData';
 
-export function AdminLayout({ activePage, setActivePage, onExitToClient, unpaidCount, children }) {
+export function AdminLayout({ activePage, setActivePage, onExitToClient, unpaidCount, studioConfig = STUDIO_CONFIG, children }) {
   // Sidebar open/close state (Default open on desktop)
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   // Mobile drawer open/close state
   const [isMobileDrawerOpen, setIsMobileDrawerOpen] = useState(false);
 
-  // Curated Luxury Color Themes for Sidebar (Soft, colored, not stark white & not muddy red)
-  const [sidebarTheme, setSidebarTheme] = useState('dusty-rose');
+  // Curated Luxury Color Themes for Full Admin Area (persisted in localStorage)
+  const [sidebarTheme, setSidebarTheme] = useState(() => {
+    try {
+      return localStorage.getItem('bywazu_admin_theme') || 'dusty-rose';
+    } catch {
+      return 'dusty-rose';
+    }
+  });
+
+  const handleSelectTheme = (themeId) => {
+    setSidebarTheme(themeId);
+    try {
+      localStorage.setItem('bywazu_admin_theme', themeId);
+    } catch {
+      // ignore storage errors
+    }
+  };
 
   const themes = {
     'dusty-rose': {
@@ -134,40 +150,82 @@ export function AdminLayout({ activePage, setActivePage, onExitToClient, unpaidC
 
   const renderSidebarInner = (isExpanded, isMobile = false) => (
     <>
-      <div>
-        
-        {/* Studio Brand Header */}
-        <div className={`p-4 border-b ${currentTheme.headerBg} flex items-center justify-between select-none`}>
-          <div className={`flex items-center ${isExpanded ? 'gap-3' : 'justify-center'} overflow-hidden w-full`}>
-            <img
-              src="/images/logo_bywazu.png"
-              alt="Bywazu Logo"
-              className="w-10 h-10 rounded-full object-cover ring-1 ring-stone-200/80 shadow-2xs flex-shrink-0 bg-[#F4F0EB]"
-            />
-            {isExpanded && (
+      {/* Studio Brand Header — Fixed at Top (Does Not Scroll Away) */}
+      <div
+        className={`flex-shrink-0 border-b ${currentTheme.headerBg} select-none ${
+          isExpanded ? 'p-4' : 'py-3.5 px-2'
+        }`}
+      >
+        {isExpanded ? (
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-3 overflow-hidden min-w-0">
+              <img
+                src="/images/logo_bywazu.png"
+                alt="Bywazu Logo"
+                className="w-10 h-10 rounded-full object-cover ring-1 ring-stone-200/80 shadow-2xs flex-shrink-0 bg-[#F4F0EB]"
+              />
               <div className="min-w-0 flex-1">
                 <span className={`font-serif text-lg font-bold tracking-wider ${currentTheme.textColor} truncate block leading-tight`}>
-                  Bywazu Attire
+                  {studioConfig.name}
                 </span>
                 <p className="text-[9px] tracking-widest uppercase text-[#7A1C30] font-bold truncate mt-0.5">
-                  Studio Management &bull; Mojokerto
+                  Studio Management &bull; {studioConfig.city?.split(',')[0] || 'Mojokerto'}
                 </p>
               </div>
-            )}
-            {isMobile && (
+            </div>
+
+            {!isMobile ? (
+              <button
+                onClick={() => setIsSidebarOpen(false)}
+                title="Tutup sidebar"
+                aria-label="Tutup sidebar"
+                className={`p-2 rounded-full flex-shrink-0 transition-colors cursor-pointer ${
+                  sidebarTheme === 'espresso'
+                    ? 'text-[#B8A4AB] hover:text-white hover:bg-white/10'
+                    : 'text-[#5C414A] hover:text-[#7A1C30] hover:bg-black/5'
+                }`}
+              >
+                <PanelLeftClose className="w-4 h-4" />
+              </button>
+            ) : (
               <button
                 onClick={() => setIsMobileDrawerOpen(false)}
-                className="p-1.5 rounded-lg text-stone-600 hover:text-stone-900 hover:bg-black/5"
+                className="p-1.5 rounded-full text-stone-600 hover:text-stone-900 hover:bg-black/5 cursor-pointer"
                 title="Tutup Menu"
               >
                 <X className="w-5 h-5" />
               </button>
             )}
           </div>
-        </div>
+        ) : (
+          <div className="flex items-center justify-center py-0.5">
+            <button
+              onClick={() => !isMobile && setIsSidebarOpen(true)}
+              title="Buka sidebar"
+              aria-label="Buka sidebar"
+              className="group relative w-10 h-10 rounded-full flex items-center justify-center cursor-pointer"
+            >
+              <img
+                src="/images/logo_bywazu.png"
+                alt="Bywazu Logo"
+                className="w-10 h-10 rounded-full object-cover ring-1 ring-stone-200/80 shadow-2xs bg-[#F4F0EB] transition-opacity duration-200 group-hover:opacity-0"
+              />
+              <span
+                className={`absolute inset-0 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-200 ${
+                  sidebarTheme === 'espresso'
+                    ? 'bg-white/10 text-white'
+                    : 'bg-black/5 text-[#7A1C30]'
+                }`}
+              >
+                <PanelLeftOpen className="w-4 h-4" />
+              </span>
+            </button>
+          </div>
+        )}
+      </div>
 
-        {/* Navigation Links Grouped by Business Function */}
-        <nav className={`p-2.5 ${isExpanded ? 'space-y-3' : 'space-y-2'}`}>
+      {/* Navigation Links Grouped by Business Function — Scrollable Middle Area */}
+      <nav className={`flex-1 min-h-0 overflow-y-auto p-2.5 ${isExpanded ? 'space-y-3' : 'space-y-2'}`}>
           {menuGroups.map((group) => (
             <div key={group.category} className="space-y-0.5">
               
@@ -232,12 +290,10 @@ export function AdminLayout({ activePage, setActivePage, onExitToClient, unpaidC
               })}
             </div>
           ))}
-        </nav>
+      </nav>
 
-      </div>
-
-      {/* User Profile & Return to Public Website (Bottom) */}
-      <div className={`p-3.5 border-t ${currentTheme.bottomBg} ${isExpanded ? '' : 'flex flex-col items-center'}`}>
+      {/* User Profile & Return to Public Website (Fixed Bottom) */}
+      <div className={`flex-shrink-0 p-3.5 border-t ${currentTheme.bottomBg} ${isExpanded ? '' : 'flex flex-col items-center'}`}>
         {isExpanded ? (
           <>
             <div className="flex items-center justify-between mb-2">
@@ -256,21 +312,21 @@ export function AdminLayout({ activePage, setActivePage, onExitToClient, unpaidC
               <span className="text-[10px] font-semibold opacity-70">Warna Tema:</span>
               <div className="flex items-center gap-1.5">
                 <button
-                  onClick={() => setSidebarTheme('dusty-rose')}
+                  onClick={() => handleSelectTheme('dusty-rose')}
                   title="Dusty Rose Silk (Lembut & Anggun)"
                   className={`w-4 h-4 rounded-full bg-[#EDE1E4] border-2 transition-transform cursor-pointer ${
                     sidebarTheme === 'dusty-rose' ? 'border-[#7A1C30] scale-125 shadow-xs' : 'border-stone-400/60'
                   }`}
                 />
                 <button
-                  onClick={() => setSidebarTheme('espresso')}
-                  title="Velvet Espresso (Mewah Teduh)"
+                  onClick={() => handleSelectTheme('espresso')}
+                  title="Velvet Espresso (Dark Mode Mewah)"
                   className={`w-4 h-4 rounded-full bg-[#221B1E] border-2 transition-transform cursor-pointer ${
-                    sidebarTheme === 'espresso' ? 'border-[#8F233B] scale-125 shadow-xs' : 'border-stone-400/60'
+                    sidebarTheme === 'espresso' ? 'border-[#F09BB0] scale-125 shadow-xs' : 'border-stone-400/60'
                   }`}
                 />
                 <button
-                  onClick={() => setSidebarTheme('cashmere')}
+                  onClick={() => handleSelectTheme('cashmere')}
                   title="Warm Cashmere (Hangat Natural)"
                   className={`w-4 h-4 rounded-full bg-[#EFE7E0] border-2 transition-transform cursor-pointer ${
                     sidebarTheme === 'cashmere' ? 'border-[#7A1C30] scale-125 shadow-xs' : 'border-stone-400/60'
@@ -310,7 +366,10 @@ export function AdminLayout({ activePage, setActivePage, onExitToClient, unpaidC
   );
 
   return (
-    <div className="min-h-screen bg-[#FDFBF9] flex">
+    <div
+      data-admin-theme={sidebarTheme}
+      className="admin-themed-root min-h-screen flex transition-colors duration-300"
+    >
       
       {/* Mobile Drawer Overlay Backdrop */}
       {isMobileDrawerOpen && (
@@ -322,7 +381,7 @@ export function AdminLayout({ activePage, setActivePage, onExitToClient, unpaidC
 
       {/* Mobile Off-Canvas Drawer */}
       <aside 
-        className={`fixed inset-y-0 left-0 z-50 w-72 ${currentTheme.asideBg} ${currentTheme.textColor} flex lg:hidden flex-col justify-between shadow-2xl border-r overflow-y-auto transition-transform duration-300 ease-in-out ${
+        className={`fixed inset-y-0 left-0 z-50 w-72 ${currentTheme.asideBg} ${currentTheme.textColor} flex lg:hidden flex-col shadow-2xl border-r overflow-hidden transition-transform duration-300 ease-in-out ${
           isMobileDrawerOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
@@ -333,7 +392,7 @@ export function AdminLayout({ activePage, setActivePage, onExitToClient, unpaidC
       <aside 
         className={`${
           isSidebarOpen ? 'w-64' : 'w-16'
-        } ${currentTheme.asideBg} ${currentTheme.textColor} hidden lg:flex flex-col justify-between flex-shrink-0 shadow-sm border-r sticky top-0 h-screen overflow-y-auto transition-all duration-300 z-30`}
+        } ${currentTheme.asideBg} ${currentTheme.textColor} hidden lg:flex flex-col flex-shrink-0 shadow-sm border-r sticky top-0 h-screen overflow-hidden transition-all duration-300 z-30`}
       >
         {renderSidebarInner(isSidebarOpen, false)}
       </aside>
@@ -341,50 +400,27 @@ export function AdminLayout({ activePage, setActivePage, onExitToClient, unpaidC
       {/* Main Content Area */}
       <main className="flex-1 flex flex-col min-w-0 overflow-y-auto transition-all duration-300">
         
-        {/* Top Control Bar of Admin Area */}
-        <header className="h-16 bg-white/95 backdrop-blur-md border-b border-stone-200/80 px-3 sm:px-8 flex items-center justify-between sticky top-0 z-20 shadow-2xs">
-          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-            
-            {/* The Sidebar Toggle Icon Button (PanelLeftClose / PanelLeftOpen) */}
+        {/* Mobile-Only Minimal Top Bar (Hidden on Desktop for a Clean Workspace) */}
+        <header className="h-14 bg-white/95 backdrop-blur-md border-b border-stone-200/70 px-4 flex lg:hidden items-center justify-between sticky top-0 z-20">
+          <div className="flex items-center gap-3 min-w-0">
             <button
-              onClick={() => {
-                if (window.innerWidth < 1024) {
-                  setIsMobileDrawerOpen(prev => !prev);
-                } else {
-                  setIsSidebarOpen(prev => !prev);
-                }
-              }}
-              className="p-2 rounded-xl text-stone-700 hover:bg-stone-100 hover:text-stone-900 transition-colors cursor-pointer flex items-center justify-center border border-stone-200/60 shadow-2xs flex-shrink-0"
-              title="Toggle Menu Sidebar"
+              onClick={() => setIsMobileDrawerOpen(true)}
+              className="p-2 -ml-2 rounded-xl text-stone-700 hover:bg-stone-100 transition-colors cursor-pointer"
+              title="Buka Menu"
             >
-              <PanelLeftClose className="w-5 h-5 text-stone-700" />
+              <Menu className="w-5 h-5" />
             </button>
-
-            <div className="h-4 w-px bg-stone-200 hidden sm:block" />
-
-            {/* Breadcrumb / Title */}
-            <div className="flex items-center gap-1.5 sm:gap-2 text-xs min-w-0 truncate">
-              <span className="font-serif font-bold text-stone-900 text-sm truncate">
-                {currentItem.label}
-              </span>
-              <span className="text-stone-400 hidden sm:inline">&bull;</span>
-              <span className="text-stone-500 font-medium text-[11px] hidden md:inline truncate">
-                Bywazu Studio Management Mojokerto
-              </span>
-            </div>
+            <span className="font-serif font-bold text-stone-900 text-sm truncate">
+              {currentItem.label}
+            </span>
           </div>
-
-          {/* Quick Exit to Public Website Button */}
-          <div className="flex items-center gap-2 flex-shrink-0">
-            <button
-              onClick={onExitToClient}
-              className="btn-glass px-3 py-1.5 rounded-full text-xs font-semibold text-[#7A1C30] hover:bg-rose-50 flex items-center gap-1.5 border border-stone-200 shadow-2xs transition-all cursor-pointer"
-            >
-              <ExternalLink className="w-3.5 h-3.5 text-[#7A1C30]" />
-              <span className="hidden sm:inline">Lihat Website Publik</span>
-              <span className="sm:hidden">Web Publik</span>
-            </button>
-          </div>
+          <button
+            onClick={onExitToClient}
+            className="text-xs font-medium text-[#7A1C30] flex items-center gap-1 cursor-pointer"
+          >
+            <ExternalLink className="w-3.5 h-3.5" />
+            <span>Web Publik</span>
+          </button>
         </header>
 
         {/* Page Content */}

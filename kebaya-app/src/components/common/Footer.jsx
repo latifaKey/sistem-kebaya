@@ -2,7 +2,7 @@ import React from 'react';
 import { STUDIO_CONFIG } from '../../data/financialData';
 import { Phone, MapPin, Camera } from 'lucide-react';
 
-export function Footer() {
+export function Footer({ studioConfig = STUDIO_CONFIG }) {
   return (
     <footer className="bg-stone-900 text-stone-300 pt-16 pb-12 border-t border-stone-800">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -17,25 +17,25 @@ export function Footer() {
                 className="w-10 h-10 object-contain rounded-full bg-white/10 p-1"
               />
               <h3 className="font-serif text-2xl font-bold tracking-wider text-white">
-                {STUDIO_CONFIG.name}
+                {studioConfig.name}
               </h3>
             </div>
             <p className="text-xs text-stone-400 leading-relaxed font-light">
-              Sewa Kebaya Modern, Wisuda, Lamaran, & Prewedding di Mojokerto dengan fasilitas Free Resize, Free Laundry, dan layanan fitting studio 1-on-1.
+              {studioConfig.heroDesc}
             </p>
             <div className="flex items-center gap-3 text-stone-400">
               <a
-                href={STUDIO_CONFIG.instagramUrl}
+                href={studioConfig.instagramUrl}
                 target="_blank"
                 rel="noreferrer"
                 className="hover:text-rose-300 transition-colors flex items-center gap-1.5 text-xs"
-                title="Instagram @bywazu.attire"
+                title={`Instagram ${studioConfig.instagram}`}
               >
                 <Camera className="w-4 h-4 text-rose-300" />
-                <span>{STUDIO_CONFIG.instagram}</span>
+                <span>{studioConfig.instagram}</span>
               </a>
               <a
-                href={`https://api.whatsapp.com/send?phone=${STUDIO_CONFIG.whatsappNumber}`}
+                href={`https://api.whatsapp.com/send?phone=${studioConfig.whatsappNumber}`}
                 target="_blank"
                 rel="noreferrer"
                 className="hover:text-emerald-400 transition-colors flex items-center gap-1 text-xs"
@@ -54,9 +54,9 @@ export function Footer() {
             <ul className="space-y-2 text-xs text-stone-400">
               <li className="flex items-start gap-2">
                 <MapPin className="w-4 h-4 text-rose-400 flex-shrink-0 mt-0.5" />
-                <span>{STUDIO_CONFIG.address}</span>
+                <span>{studioConfig.address}</span>
               </li>
-              <li>{STUDIO_CONFIG.openingHours}</li>
+              <li>{studioConfig.openingHours}</li>
               <li className="text-emerald-400 font-medium">Free Resize & Free Laundry</li>
               <li>Pengiriman Luar Kota: Seluruh Jawa, Madura, Bali (Paxel / JNE)</li>
             </ul>
@@ -92,8 +92,8 @@ export function Footer() {
 
         {/* Bottom copyright */}
         <div className="pt-8 flex flex-col sm:flex-row items-center justify-between text-xs text-stone-500 gap-4">
-          <p>&copy; 2026 {STUDIO_CONFIG.name}. Seluruh Hak Cipta Dilindungi.</p>
-          <p className="text-stone-500">Mojokerto &bull; Jawa Timur</p>
+          <p>&copy; 2026 {studioConfig.name}. Seluruh Hak Cipta Dilindungi.</p>
+          <p className="text-stone-500">{studioConfig.city}</p>
         </div>
       </div>
     </footer>

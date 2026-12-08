@@ -63,7 +63,7 @@ export function PaymentView({ onOpenInvoice }) {
           className="px-5 py-2.5 rounded-full btn-glass-primary text-xs font-bold uppercase tracking-wider shadow-md flex items-center justify-center gap-2 cursor-pointer self-start sm:self-auto"
         >
           <Plus className="w-4 h-4" />
-          <span>+ Catat Pembayaran</span>
+          <span>Catat Pembayaran</span>
         </button>
       </div>
 

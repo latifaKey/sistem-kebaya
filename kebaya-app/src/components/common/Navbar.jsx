@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { ShieldCheck, Menu, X } from 'lucide-react';
 import { STUDIO_CONFIG } from '../../data/financialData';
 
-export function Navbar({ activeTab, setActiveTab, currentMode, setCurrentMode }) {
+export function Navbar({ activeTab, setActiveTab, currentMode, setCurrentMode, studioConfig = STUDIO_CONFIG }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const navItems = [
@@ -33,10 +33,10 @@ export function Navbar({ activeTab, setActiveTab, currentMode, setCurrentMode })
             </div>
             <div className="flex flex-col">
               <span className="font-serif text-2xl sm:text-[26px] font-semibold tracking-wider text-stone-900 group-hover:text-[#7A1C30] transition-colors leading-none">
-                Bywazu Attire
+                {studioConfig.name}
               </span>
               <span className="text-[9px] tracking-[0.26em] uppercase text-stone-400 font-sans font-medium mt-1">
-                Modern Kebaya & Atelier &bull; Mojokerto
+                {studioConfig.tagline}
               </span>
             </div>
           </div>
