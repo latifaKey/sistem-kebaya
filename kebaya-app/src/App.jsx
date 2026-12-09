@@ -14,6 +14,7 @@ import { HowToRentView } from './components/storefront/HowToRentView';
 
 // Admin Backoffice components (FlashKeyBaya Studio Backoffice)
 import { AdminLayout } from './components/admin/AdminLayout';
+import { AdminLoginView } from './components/admin/AdminLoginView';
 import { DashboardView } from './components/admin/DashboardView';
 import { BookingListView } from './components/admin/BookingListView';
 import { BookingDetailModal } from './components/admin/BookingDetailModal';
@@ -89,6 +90,13 @@ function createInitialMaintenance(kebayaList) {
 export default function App() {
   // Mode: 'client' (Public Storefront) vs 'admin' (Studio Management)
   const [currentMode, setCurrentMode] = useState('client');
+  const [isAdminAuthenticated, setIsAdminAuthenticated] = useState(() => {
+    try {
+      return sessionStorage.getItem('flashkeybaya_admin_auth_v1') === 'true';
+    } catch {
+      return false;
+    }
+  });
 
   // Client navigation tab: 'catalog', 'terms'
   const [activeClientTab, setActiveClientTab] = useState('catalog');
@@ -121,6 +129,27 @@ export default function App() {
       return STUDIO_CONFIG;
     }
   });
+
+  const handleAdminLoginSuccess = () => {
+    setIsAdminAuthenticated(true);
+    try {
+      sessionStorage.setItem('flashkeybaya_admin_auth_v1', 'true');
+    } catch {
+      // ignore storage errors
+    }
+    showToast(`Selamat datang di Dashboard Admin ${studioConfig.name}!`);
+  };
+
+  const handleAdminLogout = () => {
+    setIsAdminAuthenticated(false);
+    setCurrentMode('client');
+    try {
+      sessionStorage.removeItem('flashkeybaya_admin_auth_v1');
+    } catch {
+      // ignore storage errors
+    }
+    showToast('Anda telah keluar dari sesi Admin Studio.');
+  };
 
   const handleSaveStudioConfig = (nextConfig) => {
     setStudioConfig(nextConfig);
@@ -742,12 +771,22 @@ export default function App() {
         </>
       )}
 
+      {/* RENDER MODE: STUDIO ADMIN LOGIN GATE */}
+      {currentMode === 'admin' && !isAdminAuthenticated && (
+        <AdminLoginView
+          studioConfig={studioConfig}
+          onLoginSuccess={handleAdminLoginSuccess}
+          onBackToClient={() => setCurrentMode('client')}
+        />
+      )}
+
       {/* RENDER MODE: STUDIO ADMIN (BACKOFFICE) */}
-      {currentMode === 'admin' && (
+      {currentMode === 'admin' && isAdminAuthenticated && (
         <AdminLayout
           activePage={activeAdminPage}
           setActivePage={setActiveAdminPage}
           onExitToClient={() => setCurrentMode('client')}
+          onLogoutAdmin={handleAdminLogout}
           unpaidCount={liveAlertCount}
           studioConfig={studioConfig}
         >

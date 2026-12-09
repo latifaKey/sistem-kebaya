@@ -27,7 +27,8 @@ import {
   ChevronRight,
   Store,
   UserCog,
-  LogOut
+  LogOut,
+  Globe
 } from 'lucide-react';
 import { STUDIO_CONFIG } from '../../data/financialData';
 
@@ -81,7 +82,7 @@ const MENU_GROUPS = [
   }
 ];
 
-export function AdminLayout({ activePage, setActivePage, onExitToClient, unpaidCount, studioConfig = STUDIO_CONFIG, children }) {
+export function AdminLayout({ activePage, setActivePage, onExitToClient, onLogoutAdmin, unpaidCount, studioConfig = STUDIO_CONFIG, children }) {
   // Sidebar open/close state (Default open on desktop)
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   // Mobile drawer open/close state
@@ -556,7 +557,7 @@ export function AdminLayout({ activePage, setActivePage, onExitToClient, unpaidC
               <span className="truncate">Profil & Pengaturan</span>
             </button>
 
-            {/* Footer Action 2: Keluar ke Website Publik */}
+            {/* Footer Action 2: Lihat Website Publik */}
             <button
               type="button"
               onClick={() => {
@@ -565,9 +566,24 @@ export function AdminLayout({ activePage, setActivePage, onExitToClient, unpaidC
               }}
               className={`w-full flex items-center gap-3 px-2.5 py-2 rounded-xl text-[13px] font-semibold transition-colors cursor-pointer group ${currentTheme.footerAction}`}
             >
-              <LogOut className={`w-[17px] h-[17px] flex-shrink-0 ${currentTheme.footerActionIcon}`} />
-              <span className="truncate">Keluar ke Web Publik</span>
+              <Globe className={`w-[17px] h-[17px] flex-shrink-0 ${currentTheme.footerActionIcon}`} />
+              <span className="truncate">Lihat Web Publik</span>
             </button>
+
+            {/* Footer Action 3: Logout Admin */}
+            {onLogoutAdmin && (
+              <button
+                type="button"
+                onClick={() => {
+                  onLogoutAdmin();
+                  if (isMobile) setIsMobileDrawerOpen(false);
+                }}
+                className={`w-full flex items-center gap-3 px-2.5 py-2 rounded-xl text-[13px] font-semibold transition-colors cursor-pointer group ${currentTheme.footerAction}`}
+              >
+                <LogOut className={`w-[17px] h-[17px] flex-shrink-0 ${currentTheme.footerActionIcon}`} />
+                <span className="truncate">Logout Admin</span>
+              </button>
+            )}
           </>
         ) : (
           <>
@@ -584,11 +600,21 @@ export function AdminLayout({ activePage, setActivePage, onExitToClient, unpaidC
             <button
               type="button"
               onClick={onExitToClient}
-              title="Keluar ke Web Publik"
+              title="Lihat Web Publik"
               className={`p-2.5 rounded-xl transition-colors cursor-pointer ${currentTheme.footerAction}`}
             >
-              <LogOut className="w-[18px] h-[18px]" />
+              <Globe className="w-[18px] h-[18px]" />
             </button>
+            {onLogoutAdmin && (
+              <button
+                type="button"
+                onClick={onLogoutAdmin}
+                title="Logout Admin"
+                className={`p-2.5 rounded-xl transition-colors cursor-pointer ${currentTheme.footerAction}`}
+              >
+                <LogOut className="w-[18px] h-[18px]" />
+              </button>
+            )}
           </>
         )}
       </div>
