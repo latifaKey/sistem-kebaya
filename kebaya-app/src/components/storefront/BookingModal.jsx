@@ -10,7 +10,8 @@ import {
   Upload,
   CreditCard,
   QrCode,
-  Clock
+  Clock,
+  Camera
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { STUDIO_CONFIG } from '../../data/financialData';
@@ -72,6 +73,7 @@ export function BookingModal({
   // Payment step state (after reservation is created)
   const [paymentMethod, setPaymentMethod] = useState('Transfer Bank');
   const [copiedAccount, setCopiedAccount] = useState(false);
+  const [copiedBookingId, setCopiedBookingId] = useState(false);
   const [proofImage, setProofImage] = useState('');
   const [senderNote, setSenderNote] = useState('');
   const [proofSubmitted, setProofSubmitted] = useState(false);
@@ -170,6 +172,15 @@ export function BookingModal({
     setGeneratedBooking(newBooking);
     setIsSubmitted(true);
     onBookingSuccess(newBooking);
+  };
+
+  const handleCopyBookingId = () => {
+    if (!generatedBooking?.id) return;
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(generatedBooking.id).catch(() => {});
+    }
+    setCopiedBookingId(true);
+    setTimeout(() => setCopiedBookingId(false), 2000);
   };
 
   const handleCopyAccount = () => {
@@ -493,7 +504,18 @@ export function BookingModal({
                 Lanjutkan Pembayaran DP
               </h3>
               <p className="text-xs text-stone-600 mt-1.5 max-w-md mx-auto">
-                Nomor Booking Anda <strong className="text-[#7A1C30] font-mono text-sm">{generatedBooking.id}</strong> sudah tercatat. Transfer DP &amp; unggah bukti bayar di bawah ini untuk mengunci jadwal.
+                Nomor Booking Anda{' '}
+                <strong className="text-[#7A1C30] font-mono text-sm">{generatedBooking.id}</strong>{' '}
+                <button
+                  type="button"
+                  onClick={handleCopyBookingId}
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-stone-100 hover:bg-stone-200 text-stone-700 text-[10.5px] font-semibold align-middle cursor-pointer"
+                  title="Salin kode booking"
+                >
+                  {copiedBookingId ? <Check className="w-3 h-3 text-emerald-700" /> : <Copy className="w-3 h-3" />}
+                  <span>{copiedBookingId ? 'Tersalin' : 'Salin'}</span>
+                </button>{' '}
+                sudah tercatat. Transfer DP &amp; unggah bukti bayar di bawah ini untuk mengunci jadwal.
               </p>
             </div>
 
@@ -684,13 +706,32 @@ export function BookingModal({
                 </button>
               </form>
             ) : (
-              <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 flex items-start gap-3">
-                <CheckCircle2 className="w-5 h-5 text-emerald-700 flex-shrink-0 mt-0.5" />
-                <div>
-                  <p className="font-bold">Bukti Pembayaran Berhasil Dikirim!</p>
-                  <p className="text-emerald-800/90 mt-0.5 leading-relaxed">
-                    Bukti transfer Anda untuk booking <strong className="font-mono">{generatedBooking.id}</strong> sudah masuk ke sistem Admin dan sedang <strong>Menunggu Verifikasi</strong>.
-                  </p>
+              <div className="space-y-3">
+                <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 flex items-start gap-3">
+                  <CheckCircle2 className="w-5 h-5 text-emerald-700 flex-shrink-0 mt-0.5" />
+                  <div>
+                    <p className="font-bold">Bukti Pembayaran Berhasil Dikirim!</p>
+                    <p className="text-emerald-800/90 mt-0.5 leading-relaxed">
+                      Bukti transfer Anda untuk booking <strong className="font-mono">{generatedBooking.id}</strong> sudah masuk ke sistem Admin dan sedang <strong>Menunggu Verifikasi</strong>.
+                    </p>
+                  </div>
+                </div>
+
+                {/* Ajakan Screenshot & Konfirmasi Langsung ke WA Admin */}
+                <div className="p-4 rounded-2xl bg-amber-50/80 border border-amber-200 text-xs text-amber-950 space-y-2">
+                  <div className="flex items-center gap-2 font-bold text-amber-900">
+                    <Camera className="w-4 h-4 text-amber-700 flex-shrink-0" />
+                    <span>Langkah Terakhir — Wajib Simpan &amp; Konfirmasi</span>
+                  </div>
+                  <ol className="list-decimal list-inside space-y-1 text-[11.5px] text-amber-900/90 leading-relaxed">
+                    <li>
+                      <strong>Screenshot (SS) halaman ini</strong> atau simpan Kode Booking{' '}
+                      <strong className="font-mono">{generatedBooking.id}</strong> sebagai bukti reservasi jika halaman web tertutup.
+                    </li>
+                    <li>
+                      Klik tombol <strong>Kirim SS &amp; Konfirmasi ke WhatsApp Admin</strong> di bawah agar admin segera memverifikasi pembayaran dan mengonfirmasi jadwal fitting/pengambilan Anda.
+                    </li>
+                  </ol>
                 </div>
               </div>
             )}
@@ -704,7 +745,11 @@ export function BookingModal({
                 className="flex-1 py-3 px-5 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-semibold text-xs transition-all flex items-center justify-center gap-2"
               >
                 <Send className="w-3.5 h-3.5" />
-                <span>Konfirmasi ke WhatsApp Admin</span>
+                <span>
+                  {proofSubmitted
+                    ? 'Kirim SS & Konfirmasi ke WhatsApp Admin'
+                    : 'Kirim Bukti & Konfirmasi via WhatsApp'}
+                </span>
               </a>
 
               <button
