@@ -7,7 +7,6 @@ export function Navbar({ activeTab, setActiveTab, currentMode, setCurrentMode, s
 
   const navItems = [
     { id: 'catalog', label: 'Katalog Koleksi' },
-    { id: 'appointment', label: 'Janji Temu Fitting' },
     { id: 'terms', label: 'Panduan Sewa' },
   ];
 

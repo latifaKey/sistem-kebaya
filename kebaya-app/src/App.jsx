@@ -89,7 +89,7 @@ export default function App() {
   // Mode: 'client' (Public Storefront) vs 'admin' (Studio Management)
   const [currentMode, setCurrentMode] = useState('client');
 
-  // Client navigation tab: 'catalog', 'appointment', 'terms'
+  // Client navigation tab: 'catalog', 'terms'
   const [activeClientTab, setActiveClientTab] = useState('catalog');
 
   // Admin navigation page: 'dashboard', 'bookings', 'notifications', 'catalog-admin', 'payments', 'transactions', 'expenses', etc.
@@ -145,6 +145,7 @@ export default function App() {
   const [bookingKebaya, setBookingKebaya] = useState(null);
   const [bookingPreselectedDate, setBookingPreselectedDate] = useState(null);
   const [bookingPreselectedEndDate, setBookingPreselectedEndDate] = useState(null);
+  const [isAppointmentOpen, setIsAppointmentOpen] = useState(false);
   const [appointmentKebaya, setAppointmentKebaya] = useState(null);
   const [appointmentPreselectedDate, setAppointmentPreselectedDate] = useState(null);
 
@@ -457,7 +458,11 @@ export default function App() {
                     const el = document.getElementById('catalog-section');
                     if (el) el.scrollIntoView({ behavior: 'smooth' });
                   }}
-                  onOpenAppointment={() => setActiveClientTab('appointment')}
+                  onOpenAppointment={() => {
+                    setAppointmentKebaya(null);
+                    setAppointmentPreselectedDate(null);
+                    setIsAppointmentOpen(true);
+                  }}
                 />
                 <div id="catalog-section">
                   <CatalogView
@@ -467,22 +472,6 @@ export default function App() {
                   />
                 </div>
               </>
-            )}
-
-            {activeClientTab === 'appointment' && (
-              <div className="py-12">
-                <JanjiTemuModal
-                  key={`${appointmentKebaya?.id || 'any'}-${appointmentPreselectedDate || 'today'}`}
-                  preselectedDate={appointmentPreselectedDate}
-                  preselectedKebaya={appointmentKebaya}
-                  onAppointmentSuccess={handleAppointmentSuccess}
-                  onClose={() => {
-                    setAppointmentKebaya(null);
-                    setAppointmentPreselectedDate(null);
-                    setActiveClientTab('catalog');
-                  }}
-                />
-              </div>
             )}
 
             {activeClientTab === 'terms' && (
@@ -510,7 +499,21 @@ export default function App() {
                 setDetailKebaya(null);
                 setAppointmentKebaya(k || null);
                 setAppointmentPreselectedDate(date || null);
-                setActiveClientTab('appointment');
+                setIsAppointmentOpen(true);
+              }}
+            />
+          )}
+
+          {isAppointmentOpen && (
+            <JanjiTemuModal
+              key={`${appointmentKebaya?.id || 'any'}-${appointmentPreselectedDate || 'today'}`}
+              preselectedDate={appointmentPreselectedDate}
+              preselectedKebaya={appointmentKebaya}
+              onAppointmentSuccess={handleAppointmentSuccess}
+              onClose={() => {
+                setIsAppointmentOpen(false);
+                setAppointmentKebaya(null);
+                setAppointmentPreselectedDate(null);
               }}
             />
           )}
