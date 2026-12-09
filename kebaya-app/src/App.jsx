@@ -36,7 +36,8 @@ import { SettingsView } from './components/admin/SettingsView';
 // Data
 import { INITIAL_KEBAYA_LIST } from './data/kebayaData';
 import { INITIAL_BOOKINGS } from './data/bookingsData';
-import { INITIAL_EXPENSES, INITIAL_NOTIFICATIONS, STUDIO_CONFIG } from './data/financialData';
+import { INITIAL_EXPENSES, STUDIO_CONFIG } from './data/financialData';
+import { getOverdueInfo } from './utils/rentalStatus';
 
 // Maintenance workflow stages shared across App, Inventaris, and Maintenance board
 const MAINTENANCE_STAGES = [
@@ -101,7 +102,7 @@ export default function App() {
   const [maintenanceItems, setMaintenanceItems] = useState(() =>
     createInitialMaintenance(INITIAL_KEBAYA_LIST)
   );
-  const [notifications, setNotifications] = useState(INITIAL_NOTIFICATIONS);
+  const [notifications, setNotifications] = useState([]);
   const [studioConfig, setStudioConfig] = useState(() => {
     try {
       const saved = localStorage.getItem('flashkeybaya_studio_config');
@@ -312,8 +313,20 @@ export default function App() {
   };
 
   const handleAddKebaya = (newK) => {
-    setKebayas([newK, ...kebayas]);
+    setKebayas((prev) => [newK, ...prev]);
     showToast(`Kebaya baru ${newK.code} berhasil ditambahkan ke katalog!`);
+  };
+
+  const handleUpdateKebaya = (updatedK) => {
+    setKebayas((prev) => prev.map((k) => (k.id === updatedK.id ? updatedK : k)));
+    showToast(`Koleksi ${updatedK.code} (${updatedK.name}) berhasil diperbarui!`);
+  };
+
+  const handleDeleteKebaya = (kebayaId) => {
+    const target = kebayas.find((k) => k.id === kebayaId);
+    setKebayas((prev) => prev.filter((k) => k.id !== kebayaId));
+    setMaintenanceItems((prev) => prev.filter((m) => m.kebayaId !== kebayaId));
+    showToast(`Koleksi ${target ? `${target.code || target.id} (${target.name})` : kebayaId} telah dihapus.`);
   };
 
   const handleAddExpense = (newExpense) => {
@@ -329,8 +342,42 @@ export default function App() {
   // Find invoice booking object
   const activeInvoiceBooking = bookings.find(b => b.id === activeInvoiceBookingId);
 
-  // Unpaid notifications count
-  const unpaidCount = notifications.filter(n => n.urgent).length;
+  // Live alert count for sidebar badge (overdue + unpaid + maintenance + custom urgent)
+  const liveAlertCount =
+    bookings.filter((b) => getOverdueInfo(b, studioConfig.lateFeePerDay).isOverdue).length +
+    bookings.filter((b) => b.status !== 'Cancelled' && b.paymentStatus !== 'PAID' && (b.remainingAmount || 0) > 0).length +
+    maintenanceItems.length +
+    notifications.filter((n) => n.urgent).length;
+
+  // Compact live notification feed for Dashboard right panel
+  const dashboardNotifications = [
+    ...bookings
+      .filter((b) => getOverdueInfo(b, studioConfig.lateFeePerDay).isOverdue)
+      .map((b) => {
+        const ov = getOverdueInfo(b, studioConfig.lateFeePerDay);
+        return {
+          id: `dash-ov-${b.id}`,
+          message: `Terlambat +${ov.daysLate} hr: ${b.customerName} (${b.id} • ${b.kebayaId}) — denda Rp${ov.lateFee.toLocaleString('id-ID')}.`,
+          date: `Batas ${b.returnDate.split(' ')[0]}`,
+          bookingId: b.id
+        };
+      }),
+    ...bookings
+      .filter((b) => b.status !== 'Cancelled' && b.paymentStatus !== 'PAID' && (b.remainingAmount || 0) > 0)
+      .map((b) => ({
+        id: `dash-pay-${b.id}`,
+        message: `Pembayaran ${b.customerName} (${b.id}) belum lunas — sisa Rp${b.remainingAmount.toLocaleString('id-ID')}.`,
+        date: b.date,
+        bookingId: b.id
+      })),
+    ...maintenanceItems.map((m) => ({
+      id: `dash-m-${m.id}`,
+      message: `${m.code} (${m.name}) sedang dalam antrean Maintenance & Laundry.`,
+      date: m.tgl,
+      bookingId: null
+    })),
+    ...notifications
+  ].slice(0, 6);
 
   return (
     <div className="min-h-screen flex flex-col bg-[#FAF7F5] text-stone-800">
@@ -427,7 +474,7 @@ export default function App() {
           activePage={activeAdminPage}
           setActivePage={setActiveAdminPage}
           onExitToClient={() => setCurrentMode('client')}
-          unpaidCount={unpaidCount}
+          unpaidCount={liveAlertCount}
           studioConfig={studioConfig}
         >
           {activeAdminPage === 'dashboard' && (
@@ -435,7 +482,7 @@ export default function App() {
               kebayas={kebayas}
               bookings={bookings}
               expenses={expenses}
-              notifications={notifications}
+              notifications={dashboardNotifications}
               lateFeePerDay={studioConfig.lateFeePerDay}
               onNavigateToBookings={() => setActiveAdminPage('bookings')}
               onNavigateToCalendar={() => setActiveAdminPage('rental-calendar')}
@@ -462,8 +509,14 @@ export default function App() {
 
           {activeAdminPage === 'notifications' && (
             <NotificationCenter
-              notifications={notifications}
+              bookings={bookings}
+              maintenanceItems={maintenanceItems}
+              stages={MAINTENANCE_STAGES}
+              customNotifications={notifications}
+              lateFeePerDay={studioConfig.lateFeePerDay}
               onOpenInvoice={(id) => setActiveInvoiceBookingId(id)}
+              onOpenBookingDetail={(b) => setActiveBookingDetail(b)}
+              onOpenMaintenance={() => setActiveAdminPage('maintenance')}
             />
           )}
 
@@ -472,6 +525,8 @@ export default function App() {
               kebayas={kebayas}
               onToggleStatus={handleToggleKebayaStatus}
               onAddKebaya={handleAddKebaya}
+              onUpdateKebaya={handleUpdateKebaya}
+              onDeleteKebaya={handleDeleteKebaya}
             />
           )}
 
