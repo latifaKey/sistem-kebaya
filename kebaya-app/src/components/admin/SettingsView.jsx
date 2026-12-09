@@ -407,9 +407,9 @@ export function SettingsView({ studioConfig, onSaveConfig, onResetConfig }) {
               </div>
 
               {/* Aturan DP Keep (Pilih Persentase % atau Nominal Tetap Rp) */}
-              <div className="p-4 rounded-2xl border border-stone-200/80 bg-stone-50/70 space-y-3">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                  <div>
+              <div className="p-4 rounded-2xl border border-stone-200/80 bg-stone-50/70 space-y-3 overflow-hidden">
+                <div className="flex flex-wrap items-center justify-between gap-2.5">
+                  <div className="min-w-0 flex-1">
                     <label className="font-bold text-stone-800 block text-xs">
                       Skema Uang Muka (DP Keep)
                     </label>
@@ -417,7 +417,7 @@ export function SettingsView({ studioConfig, onSaveConfig, onResetConfig }) {
                       Pilih apakah DP dihitung berdasarkan persentase harga (misal 50%) atau nominal tetap (Rp).
                     </p>
                   </div>
-                  <div className="inline-flex rounded-xl border border-stone-200 bg-white p-0.5 self-start sm:self-auto">
+                  <div className="inline-flex flex-shrink-0 rounded-xl border border-stone-200 bg-white p-0.5">
                     <button
                       type="button"
                       onClick={() => handleField('dpType', 'percent')}
@@ -494,9 +494,9 @@ export function SettingsView({ studioConfig, onSaveConfig, onResetConfig }) {
                 )}
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div>
-                  <label className="font-semibold text-stone-700 block mb-1.5">Durasi Sewa Standar (Hari)</label>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div className="min-w-0">
+                  <label className="font-semibold text-stone-700 block mb-1.5">Durasi Paket Dasar (Hari)</label>
                   <input
                     type="number"
                     min={1}
@@ -505,8 +505,11 @@ export function SettingsView({ studioConfig, onSaveConfig, onResetConfig }) {
                     onChange={(e) => handleField('rentalDurationDays', Number(e.target.value))}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 focus:border-[#7A1C30] outline-hidden font-mono"
                   />
+                  <p className="text-[10px] text-stone-400 mt-1">
+                    Batas hari harga dasar. Penyewa bebas pilih rentang tanggal lebih lama &amp; otomatis kena Biaya Tambah Hari.
+                  </p>
                 </div>
-                <div>
+                <div className="min-w-0">
                   <label className="font-semibold text-stone-700 block mb-1.5">Biaya Tambah Hari (Rp / hari)</label>
                   <input
                     type="number"
@@ -515,7 +518,7 @@ export function SettingsView({ studioConfig, onSaveConfig, onResetConfig }) {
                     className="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 focus:border-[#7A1C30] outline-hidden font-mono"
                   />
                 </div>
-                <div>
+                <div className="min-w-0">
                   <label className="font-semibold text-stone-700 block mb-1.5">Denda Terlambat (Rp / hari)</label>
                   <input
                     type="number"

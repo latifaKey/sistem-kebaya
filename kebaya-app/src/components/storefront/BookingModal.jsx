@@ -8,12 +8,47 @@ function generateReservationId() {
   return `RES-${num}`;
 }
 
-export function BookingModal({ kebaya, preselectedDate, studioConfig = STUDIO_CONFIG, onClose, onBookingSuccess }) {
+function addDaysYmd(ymd, deltaDays) {
+  const m = (ymd || '').trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!m) return ymd;
+  const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  d.setDate(d.getDate() + deltaDays);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function calcDaysInclusive(startYmd, endYmd) {
+  const sm = (startYmd || '').trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+  const em = (endYmd || '').trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!sm || !em) return 1;
+  const s = new Date(Number(sm[1]), Number(sm[2]) - 1, Number(sm[3]));
+  const e = new Date(Number(em[1]), Number(em[2]) - 1, Number(em[3]));
+  return Math.max(1, Math.round((e.getTime() - s.getTime()) / 86400000) + 1);
+}
+
+export function BookingModal({
+  kebaya,
+  preselectedDate,
+  preselectedEndDate,
+  studioConfig = STUDIO_CONFIG,
+  onClose,
+  onBookingSuccess
+}) {
+  const standardDays = Math.max(1, studioConfig.rentalDurationDays || 3);
+
   const [customerName, setCustomerName] = useState('');
   const [phone, setPhone] = useState('');
   const [address, setAddress] = useState('');
   const [rentalType, setRentalType] = useState('Dalam Kota (Studio)');
-  const [eventDate, setEventDate] = useState(preselectedDate || '2026-11-25');
+  const [startDate, setStartDate] = useState(
+    () => preselectedDate || new Date().toISOString().split('T')[0]
+  );
+  const [endDate, setEndDate] = useState(() => {
+    const initialStart = preselectedDate || new Date().toISOString().split('T')[0];
+    if (preselectedEndDate && preselectedEndDate >= initialStart) {
+      return preselectedEndDate;
+    }
+    return addDaysYmd(initialStart, standardDays - 1);
+  });
   const [lingkarDada, setLingkarDada] = useState(String(kebaya?.measurements?.bust ?? '96'));
   const [lingkarPinggang, setLingkarPinggang] = useState(String(kebaya?.measurements?.waist ?? '74'));
   const [lingkarPinggul, setLingkarPinggul] = useState(String(kebaya?.measurements?.hips ?? '98'));
@@ -23,14 +58,14 @@ export function BookingModal({ kebaya, preselectedDate, studioConfig = STUDIO_CO
 
   if (!kebaya) return null;
 
-  const durationDays = studioConfig.rentalDurationDays || 3;
+  const durationDays = calcDaysInclusive(startDate, endDate);
   const notes = '';
 
-  // Price calculations synced with Pengaturan -> Aturan Sewa
-  const standardDays = studioConfig.rentalDurationDays || 3;
+  // Price calculations synced with customer-chosen range + Pengaturan -> Aturan Sewa
   const basePrice = kebaya.rentalPrice;
   const extraDays = Math.max(0, durationDays - standardDays);
-  const extraDaysPrice = extraDays * (kebaya.additionalDayPrice || studioConfig.extraDayPrice || 50000);
+  const extraDayRate = kebaya.additionalDayPrice || studioConfig.extraDayPrice || 50000;
+  const extraDaysPrice = extraDays * extraDayRate;
   const shippingFee = rentalType.includes('Luar Kota') ? 35000 : 0;
   const totalPrice = basePrice + extraDaysPrice + shippingFee;
 
@@ -44,28 +79,17 @@ export function BookingModal({ kebaya, preselectedDate, studioConfig = STUDIO_CO
     : `DP ${dpPercent}%`;
   const sisaAmount = Math.max(0, totalPrice - dpAmount);
 
-  // Calculate Ambil / Balik dates based on Event date
-  const calculateDates = () => {
-    try {
-      const ev = new Date(eventDate);
-      const isLuarKota = rentalType.includes('Luar Kota');
-      
-      const pickup = new Date(ev);
-      pickup.setDate(ev.getDate() - (isLuarKota ? 2 : 1));
-      
-      const returnDate = new Date(ev);
-      returnDate.setDate(ev.getDate() + (durationDays - (isLuarKota ? 2 : 1)));
-
-      return {
-        pickupStr: pickup.toISOString().split('T')[0] + ' 10:00',
-        returnStr: returnDate.toISOString().split('T')[0] + ' 15:00',
-      };
-    } catch {
-      return { pickupStr: eventDate, returnStr: eventDate };
-    }
+  const dates = {
+    pickupStr: `${startDate} 10:00`,
+    returnStr: `${endDate} 15:00`
   };
 
-  const dates = calculateDates();
+  const handleStartDateChange = (nextStart) => {
+    setStartDate(nextStart);
+    if (nextStart > endDate) {
+      setEndDate(addDaysYmd(nextStart, standardDays - 1));
+    }
+  };
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -108,7 +132,7 @@ export function BookingModal({ kebaya, preselectedDate, studioConfig = STUDIO_CO
         lingkarPergelangan: `${kebaya.measurements.wrist || 18} cm`,
         ukuranKamisol: `${ukuranKamisol} (${kebaya.color})`
       },
-      fittingNotes: notes || `Reservasi online kebaya ${kebaya.name} untuk tanggal acara ${eventDate}.`
+      fittingNotes: notes || `Reservasi online kebaya ${kebaya.name} (${startDate} s/d ${endDate} • ${durationDays} hari).`
     };
 
     // Confetti effect
@@ -136,7 +160,7 @@ export function BookingModal({ kebaya, preselectedDate, studioConfig = STUDIO_CO
       `*Nama:* ${generatedBooking.customerName}\n` +
       `*Kebaya:* ${generatedBooking.kebayaName} (${generatedBooking.kebayaId})\n` +
       `*Jenis Sewa:* ${generatedBooking.rentalType}\n` +
-      `*Tanggal Event:* ${eventDate}\n` +
+      `*Periode Sewa:* ${startDate} s/d ${endDate} (${durationDays} hari)\n` +
       `*Pengambilan:* ${generatedBooking.pickupDate}\n` +
       `*Pengembalian:* ${generatedBooking.returnDate}\n` +
       `*Total Tagihan:* Rp${generatedBooking.totalPrice.toLocaleString('id-ID')}\n` +
@@ -208,41 +232,61 @@ export function BookingModal({ kebaya, preselectedDate, studioConfig = STUDIO_CO
                 </div>
               </div>
 
-              {/* Rental Type & Event Date */}
+              {/* Rental Type */}
+              <div>
+                <label className="block text-xs font-semibold text-stone-700 uppercase mb-1">
+                  Jenis Layanan Sewa
+                </label>
+                <select
+                  value={rentalType}
+                  onChange={(e) => setRentalType(e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 focus:border-[#7A1C30] focus:ring-1 focus:ring-[#7A1C30] outline-hidden text-sm bg-white"
+                >
+                  <option value="Dalam Kota (Studio)">Dalam Kota (Ambil di Studio FlashKeyBaya Mojokerto)</option>
+                  <option value="Luar Kota (Ekspedisi Paxel/JNE)">Luar Kota (Kirim via Ekspedisi Paxel/JNE)</option>
+                </select>
+              </div>
+
+              {/* Customer-Chosen Date Range (Dari -> Sampai) */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-semibold text-stone-700 uppercase mb-1">
-                    Jenis Layanan Sewa
-                  </label>
-                  <select
-                    value={rentalType}
-                    onChange={(e) => setRentalType(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 focus:border-[#7A1C30] focus:ring-1 focus:ring-[#7A1C30] outline-hidden text-sm bg-white"
-                  >
-                    <option value="Dalam Kota (Studio)">Dalam Kota (Ambil di Studio FlashKeyBaya Mojokerto)</option>
-                    <option value="Luar Kota (Ekspedisi Paxel/JNE)">Luar Kota (Kirim via Ekspedisi Paxel/JNE)</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-stone-700 uppercase mb-1">
-                    Tanggal Hari H Acara *
+                    Tanggal Mulai Sewa *
                   </label>
                   <input
                     type="date"
                     required
-                    value={eventDate}
-                    onChange={(e) => setEventDate(e.target.value)}
+                    value={startDate}
+                    onChange={(e) => handleStartDateChange(e.target.value)}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 focus:border-[#7A1C30] focus:ring-1 focus:ring-[#7A1C30] outline-hidden text-sm"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-stone-700 uppercase mb-1">
+                    Tanggal Kembali *
+                  </label>
+                  <input
+                    type="date"
+                    required
+                    min={startDate}
+                    value={endDate}
+                    onChange={(e) => setEndDate(e.target.value)}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 focus:border-[#7A1C30] focus:ring-1 focus:ring-[#7A1C30] outline-hidden text-sm"
                   />
                 </div>
               </div>
 
-              {/* Automated Schedule Preview */}
+              {/* Schedule & Duration Preview */}
               <div className="bg-[#FAF6F7] p-3.5 rounded-xl border border-rose-100 text-xs">
-                <span className="font-bold text-[#7A1C30] uppercase tracking-wider block mb-1.5">
-                  Estimasi Jadwal Pengambilan & Pengembalian:
-                </span>
+                <div className="flex items-center justify-between gap-2 mb-1.5">
+                  <span className="font-bold text-[#7A1C30] uppercase tracking-wider">
+                    Ringkasan Durasi &amp; Jadwal Sewa
+                  </span>
+                  <span className="px-2 py-0.5 rounded-full bg-white text-[#7A1C30] border border-rose-200 font-bold text-[10.5px]">
+                    {durationDays} Hari{extraDays > 0 ? ` (+${extraDays} hr ekstra)` : ''}
+                  </span>
+                </div>
                 <div className="grid grid-cols-2 gap-2 text-stone-700">
                   <div>
                     <span className="text-stone-500 block">Jadwal Ambil / Kirim:</span>
@@ -325,12 +369,12 @@ export function BookingModal({ kebaya, preselectedDate, studioConfig = STUDIO_CO
               {/* Price Breakdown */}
               <div className="bg-stone-50 rounded-2xl p-4 border border-stone-200 text-xs space-y-1.5">
                 <div className="flex justify-between text-stone-600">
-                  <span>Sewa Kebaya ({durationDays} hari):</span>
+                  <span>Sewa Paket Dasar (maks. {standardDays} hari):</span>
                   <span>Rp{basePrice.toLocaleString('id-ID')}</span>
                 </div>
                 {extraDaysPrice > 0 && (
                   <div className="flex justify-between text-stone-600">
-                    <span>Tambahan {extraDays} Hari:</span>
+                    <span>Tambahan {extraDays} Hari (&times; Rp{extraDayRate.toLocaleString('id-ID')}):</span>
                     <span>Rp{extraDaysPrice.toLocaleString('id-ID')}</span>
                   </div>
                 )}

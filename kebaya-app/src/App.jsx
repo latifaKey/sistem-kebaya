@@ -144,6 +144,7 @@ export default function App() {
   const [detailKebaya, setDetailKebaya] = useState(null);
   const [bookingKebaya, setBookingKebaya] = useState(null);
   const [bookingPreselectedDate, setBookingPreselectedDate] = useState(null);
+  const [bookingPreselectedEndDate, setBookingPreselectedEndDate] = useState(null);
   const [appointmentKebaya, setAppointmentKebaya] = useState(null);
   const [appointmentPreselectedDate, setAppointmentPreselectedDate] = useState(null);
 
@@ -496,11 +497,14 @@ export default function App() {
           {detailKebaya && (
             <ProductDetailModal
               kebaya={detailKebaya}
+              bookings={bookings}
+              studioConfig={studioConfig}
               onClose={() => setDetailKebaya(null)}
-              onOpenBooking={(k, date) => {
+              onOpenBooking={(k, startDate, endDate) => {
                 setDetailKebaya(null);
                 setBookingKebaya(k);
-                setBookingPreselectedDate(date);
+                setBookingPreselectedDate(startDate || null);
+                setBookingPreselectedEndDate(endDate || null);
               }}
               onOpenAppointment={(k, date) => {
                 setDetailKebaya(null);
@@ -515,10 +519,12 @@ export default function App() {
             <BookingModal
               kebaya={bookingKebaya}
               preselectedDate={bookingPreselectedDate}
+              preselectedEndDate={bookingPreselectedEndDate}
               studioConfig={studioConfig}
               onClose={() => {
                 setBookingKebaya(null);
                 setBookingPreselectedDate(null);
+                setBookingPreselectedEndDate(null);
               }}
               onBookingSuccess={handleBookingSuccess}
             />
@@ -701,8 +707,13 @@ export default function App() {
             <BookingModal
               kebaya={bookingKebaya}
               preselectedDate={bookingPreselectedDate}
+              preselectedEndDate={bookingPreselectedEndDate}
               studioConfig={studioConfig}
-              onClose={() => setBookingKebaya(null)}
+              onClose={() => {
+                setBookingKebaya(null);
+                setBookingPreselectedDate(null);
+                setBookingPreselectedEndDate(null);
+              }}
               onBookingSuccess={handleBookingSuccess}
             />
           )}
