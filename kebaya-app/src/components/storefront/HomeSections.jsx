@@ -152,7 +152,7 @@ export function FeaturedCatalogSection({
               >
                 <div className="relative aspect-3/4 overflow-hidden bg-[#F5F0EE]">
                   <img
-                    src={k.image}
+                    src={k.images?.[0] || k.image}
                     alt={k.name}
                     className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500"
                   />
@@ -184,7 +184,8 @@ export function FeaturedCatalogSection({
                       {k.name}
                     </h3>
                     <p className="text-[11px] text-stone-500 line-clamp-1 mt-0.5">
-                      {k.color} &bull; {k.size}
+                      {k.color}
+                      {k.subcategory ? ` • ${k.subcategory}` : ''}
                     </p>
                   </div>
 
