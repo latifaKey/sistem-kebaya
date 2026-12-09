@@ -4,10 +4,12 @@ import {
   Phone,
   Ruler,
   CheckCircle2,
+  XCircle,
   FileText,
   Send,
   Trash2,
-  AlertTriangle
+  AlertTriangle,
+  Image as ImageIcon
 } from 'lucide-react';
 import { STUDIO_CONFIG } from '../../data/financialData';
 import { BOOKING_STATUS_OPTIONS, DEFAULT_LATE_FEE_PER_DAY, getOverdueInfo } from '../../utils/rentalStatus';
@@ -15,11 +17,14 @@ import { StatusDropdown } from './StatusDropdown';
 
 export function BookingDetailModal({
   booking,
+  pendingPayment,
   defaultLateFeeRate,
   onClose,
   onOpenInvoice,
   onUpdateStatus,
   onMarkAsPaid,
+  onVerifyPayment,
+  onRejectPayment,
   onDeleteBooking
 }) {
   const [isEditingSizes, setIsEditingSizes] = useState(false);
@@ -173,16 +178,89 @@ export function BookingDetailModal({
             </div>
 
             <div className="flex justify-between items-center pt-1 border-t border-stone-200">
-              <span className="text-stone-500">Payment Status:</span>
-              <span className={`px-2.5 py-0.5 rounded-md font-bold text-[10px] ${
-                isPaid ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'
+              <span className="text-stone-500">Status Pembayaran:</span>
+              <span className={`px-2.5 py-0.5 rounded-md font-bold text-[10px] border ${
+                isPaid
+                  ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                  : booking.paymentStatus === 'WAITING_VERIFICATION'
+                  ? 'bg-amber-50 text-amber-800 border-amber-200'
+                  : booking.paymentStatus === 'UNPAID'
+                  ? 'bg-stone-100 text-stone-700 border-stone-200'
+                  : 'bg-rose-50 text-rose-800 border-rose-200'
               }`}>
-                {booking.paymentStatus}
+                {isPaid
+                  ? 'LUNAS'
+                  : booking.paymentStatus === 'WAITING_VERIFICATION'
+                  ? 'Menunggu Verifikasi'
+                  : booking.paymentStatus === 'UNPAID'
+                  ? 'Belum DP'
+                  : booking.paymentStatus}
               </span>
             </div>
           </div>
 
         </div>
+
+        {/* Uploaded Transfer Proof Verification Box */}
+        {(booking.paymentProof || pendingPayment?.proofImage) && (
+          <div className="bg-amber-50/70 border border-amber-200 rounded-2xl p-4 mb-6 space-y-3 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-amber-900">
+                <ImageIcon className="w-4 h-4 text-amber-700 flex-shrink-0" />
+                <div>
+                  <p className="font-bold">Bukti Pembayaran Online</p>
+                  <p className="text-[11px] text-amber-800/90">
+                    Metode: <strong>{pendingPayment?.method || booking.paymentMethod || 'Transfer Bank'}</strong>
+                    {' '}• Nominal: <strong className="tabular-nums">Rp{(pendingPayment?.amount || booking.dpRequired || 0).toLocaleString('id-ID')}</strong>
+                    {(pendingPayment?.senderNote || booking.paymentSenderNote) && (
+                      <> &bull; {pendingPayment?.senderNote || booking.paymentSenderNote}</>
+                    )}
+                  </p>
+                </div>
+              </div>
+              <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
+                booking.paymentStatus === 'WAITING_VERIFICATION'
+                  ? 'bg-white text-amber-800 border-amber-300'
+                  : 'bg-emerald-50 text-emerald-800 border-emerald-200'
+              }`}>
+                {booking.paymentStatus === 'WAITING_VERIFICATION' ? 'Menunggu Verifikasi' : 'Sudah Diverifikasi'}
+              </span>
+            </div>
+
+            <div className="bg-white rounded-xl p-2.5 border border-amber-200/70 flex items-center justify-center">
+              <img
+                src={pendingPayment?.proofImage || booking.paymentProof}
+                alt={`Bukti transfer ${booking.id}`}
+                className="max-h-64 w-auto object-contain rounded-lg"
+              />
+            </div>
+
+            {booking.paymentStatus === 'WAITING_VERIFICATION' && pendingPayment && (
+              <div className="flex flex-col sm:flex-row gap-2 pt-1">
+                {onVerifyPayment && (
+                  <button
+                    type="button"
+                    onClick={() => onVerifyPayment(pendingPayment.id)}
+                    className="flex-1 py-2.5 px-4 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+                  >
+                    <CheckCircle2 className="w-4 h-4" />
+                    <span>Verifikasi Pembayaran DP</span>
+                  </button>
+                )}
+                {onRejectPayment && (
+                  <button
+                    type="button"
+                    onClick={() => onRejectPayment(pendingPayment.id)}
+                    className="py-2.5 px-4 rounded-full bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 font-semibold text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+                  >
+                    <XCircle className="w-4 h-4" />
+                    <span>Tolak Bukti</span>
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Overdue Warning & Late-Fee Calculator (auto-shown if Rented past returnDate) */}
         {overdue.isOverdue && (

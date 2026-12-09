@@ -406,7 +406,9 @@ export default function App() {
           ? {
               ...b,
               paymentStatus: 'WAITING_VERIFICATION',
-              paymentProof: paymentEntry.proofImage
+              paymentProof: paymentEntry.proofImage,
+              paymentMethod: paymentEntry.method,
+              paymentSenderNote: paymentEntry.senderNote
             }
           : b
       )
@@ -441,6 +443,20 @@ export default function App() {
       })
     );
 
+    if (activeBookingDetail && activeBookingDetail.id === target.bookingId) {
+      const nextPaid = Math.min(
+        activeBookingDetail.totalPrice,
+        (activeBookingDetail.paidAmount || 0) + (target.amount || 0)
+      );
+      const nextRem = Math.max(0, activeBookingDetail.totalPrice - nextPaid);
+      setActiveBookingDetail({
+        ...activeBookingDetail,
+        paidAmount: nextPaid,
+        remainingAmount: nextRem,
+        paymentStatus: nextRem <= 0 ? 'PAID' : 'DP'
+      });
+    }
+
     showToast(`Pembayaran ${target.bookingId} (${target.customerName}) berhasil diverifikasi!`);
   };
 
@@ -461,6 +477,13 @@ export default function App() {
         };
       })
     );
+
+    if (activeBookingDetail && activeBookingDetail.id === target.bookingId) {
+      setActiveBookingDetail({
+        ...activeBookingDetail,
+        paymentStatus: (activeBookingDetail.paidAmount || 0) > 0 ? 'DP' : 'UNPAID'
+      });
+    }
 
     showToast(`Bukti pembayaran ${target.bookingId} ditolak. Silakan hubungi customer.`);
   };
@@ -794,6 +817,9 @@ export default function App() {
           {activeBookingDetail && (
             <BookingDetailModal
               booking={activeBookingDetail}
+              pendingPayment={payments.find(
+                (p) => p.bookingId === activeBookingDetail.id && p.proofImage
+              )}
               defaultLateFeeRate={studioConfig.lateFeePerDay}
               onClose={() => setActiveBookingDetail(null)}
               onOpenInvoice={(id) => {
@@ -801,6 +827,8 @@ export default function App() {
               }}
               onUpdateStatus={handleUpdateStatus}
               onMarkAsPaid={handleMarkAsPaid}
+              onVerifyPayment={handleVerifyPayment}
+              onRejectPayment={handleRejectPayment}
               onDeleteBooking={handleDeleteBooking}
             />
           )}

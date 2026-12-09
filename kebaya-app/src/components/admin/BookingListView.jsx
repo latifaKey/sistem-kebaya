@@ -3,7 +3,8 @@ import {
   AlertTriangle,
   Search,
   Plus,
-  CheckCircle2
+  CheckCircle2,
+  Eye
 } from 'lucide-react';
 import { BOOKING_STATUS_OPTIONS, getOverdueInfo } from '../../utils/rentalStatus';
 import { StatusDropdown } from './StatusDropdown';
@@ -151,9 +152,21 @@ export function BookingListView({
                     }`}>
                       {isLuarKota ? 'Luar Kota' : 'Studio'}
                     </span>
-                    <span className={`px-2 py-0.5 rounded-md text-[9.5px] font-bold ${getBookingPayBadge(b.paymentStatus).cls}`}>
-                      {getBookingPayBadge(b.paymentStatus).label}
-                    </span>
+                    {b.paymentStatus === 'WAITING_VERIFICATION' ? (
+                      <button
+                        type="button"
+                        onClick={() => onOpenBookingDetail(b)}
+                        title="Klik untuk cek & verifikasi bukti transfer"
+                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[9.5px] font-bold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 cursor-pointer transition-colors"
+                      >
+                        <Eye className="w-2.5 h-2.5" />
+                        <span>Cek Bukti</span>
+                      </button>
+                    ) : (
+                      <span className={`px-2 py-0.5 rounded-md text-[9.5px] font-bold ${getBookingPayBadge(b.paymentStatus).cls}`}>
+                        {getBookingPayBadge(b.paymentStatus).label}
+                      </span>
+                    )}
                   </div>
                   <p className="font-bold text-stone-900 text-sm mt-1 truncate">{b.customerName}</p>
                   <p className="text-[11px] text-stone-500 truncate">
@@ -336,9 +349,21 @@ export function BookingListView({
 
                     {/* Payment Badge */}
                     <td className="py-3.5 px-3 text-center whitespace-nowrap">
-                      <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold ${getBookingPayBadge(b.paymentStatus).cls}`}>
-                        {getBookingPayBadge(b.paymentStatus).label}
-                      </span>
+                      {b.paymentStatus === 'WAITING_VERIFICATION' ? (
+                        <button
+                          type="button"
+                          onClick={() => onOpenBookingDetail(b)}
+                          title="Klik untuk cek foto bukti transfer & verifikasi"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10px] font-bold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 cursor-pointer transition-colors"
+                        >
+                          <Eye className="w-3 h-3" />
+                          <span>Cek Bukti</span>
+                        </button>
+                      ) : (
+                        <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold ${getBookingPayBadge(b.paymentStatus).cls}`}>
+                          {getBookingPayBadge(b.paymentStatus).label}
+                        </span>
+                      )}
                     </td>
 
                     {/* Actions Column */}
