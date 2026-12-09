@@ -598,7 +598,7 @@ export function AdminLayout({ activePage, setActivePage, onExitToClient, unpaidC
   return (
     <div
       data-admin-theme={sidebarTheme}
-      className="admin-themed-root min-h-screen flex transition-colors duration-300"
+      className="admin-themed-root min-h-screen lg:h-screen lg:overflow-hidden flex transition-colors duration-300"
     >
       
       {/* Mobile Drawer Overlay Backdrop */}
@@ -618,17 +618,17 @@ export function AdminLayout({ activePage, setActivePage, onExitToClient, unpaidC
         {renderSidebarInner(true, true)}
       </aside>
 
-      {/* Desktop Sticky Collapsible Sidebar */}
+      {/* Desktop Fixed-Height Sidebar (stays locked while main content scrolls) */}
       <aside 
         className={`${
           isSidebarOpen ? 'w-[272px]' : 'w-16'
-        } ${currentTheme.asideBg} ${currentTheme.textColor} hidden lg:flex flex-col flex-shrink-0 shadow-xs border-r sticky top-0 h-screen overflow-hidden transition-all duration-300 z-30`}
+        } ${currentTheme.asideBg} ${currentTheme.textColor} hidden lg:flex flex-col flex-shrink-0 shadow-xs border-r h-screen overflow-hidden transition-all duration-300 z-30`}
       >
         {renderSidebarInner(isSidebarOpen, false)}
       </aside>
 
-      {/* Main Content Area */}
-      <main className="flex-1 flex flex-col min-w-0 overflow-y-auto transition-all duration-300">
+      {/* Main Content Area (independent vertical scroll on desktop) */}
+      <main className="flex-1 flex flex-col min-w-0 lg:h-screen lg:overflow-y-auto transition-all duration-300">
         
         {/* Mobile-Only Minimal Top Bar (Hidden on Desktop for a Clean Workspace) */}
         <header className="h-14 bg-white/95 backdrop-blur-md border-b border-stone-200/70 px-3.5 flex lg:hidden items-center justify-between gap-2 sticky top-0 z-20">
