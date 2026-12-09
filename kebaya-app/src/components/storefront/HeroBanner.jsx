@@ -86,7 +86,7 @@ export function HeroBanner({ onExploreCatalog, onOpenAppointment, studioConfig =
 
                   <div className="absolute bottom-4 left-4 right-4 text-white">
                     <p className="text-xs uppercase tracking-widest text-rose-200 font-medium">Koleksi Terpopuler</p>
-                    <h3 className="font-serif text-xl font-bold">Ariana Rose Gold &bull; BWZ-01</h3>
+                    <h3 className="font-serif text-xl font-bold">Ariana Rose Gold &bull; FKB-01</h3>
                     <p className="text-xs text-stone-200 mt-1">Disewa 32x &bull; Rating 5.0/5.0 &bull; All Include Set</p>
                   </div>
                 </div>

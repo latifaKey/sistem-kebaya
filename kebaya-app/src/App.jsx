@@ -11,6 +11,7 @@ import { ProductDetailModal } from './components/storefront/ProductDetailModal';
 import { BookingModal } from './components/storefront/BookingModal';
 import { JanjiTemuModal } from './components/storefront/JanjiTemuModal';
 import { HowToRentView } from './components/storefront/HowToRentView';
+import { AdvantagesSection, FeaturedCatalogSection } from './components/storefront/HomeSections';
 
 // Admin Backoffice components (FlashKeyBaya Studio Backoffice)
 import { AdminLayout } from './components/admin/AdminLayout';
@@ -98,8 +99,31 @@ export default function App() {
     }
   });
 
-  // Client navigation tab: 'catalog', 'terms'
-  const [activeClientTab, setActiveClientTab] = useState('catalog');
+  // Client navigation view: 'home' (1-page Beranda) vs 'catalog' (Dedicated Full Catalog page)
+  const [activeClientTab, setActiveClientTab] = useState('home');
+  const [activeHomeSection, setActiveHomeSection] = useState('hero');
+
+  const handleNavigateHomeSection = (sectionId, navKey = 'hero') => {
+    setActiveClientTab('home');
+    setActiveHomeSection(navKey);
+
+    setTimeout(() => {
+      if (!sectionId) {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+      const el = document.getElementById(sectionId);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }, 60);
+  };
+
+  const handleOpenFullCatalog = () => {
+    setActiveClientTab('catalog');
+    setActiveHomeSection('catalog');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
   // Admin navigation page: 'dashboard', 'bookings', 'notifications', 'catalog-admin', 'payments', 'transactions', 'expenses', etc.
   const [activeAdminPage, setActiveAdminPage] = useState('dashboard');
@@ -678,39 +702,53 @@ export default function App() {
         <>
           <Navbar
             activeTab={activeClientTab}
-            setActiveTab={setActiveClientTab}
+            activeSection={activeHomeSection}
+            onNavigateHomeSection={handleNavigateHomeSection}
+            onOpenCatalogPage={handleOpenFullCatalog}
             currentMode={currentMode}
             setCurrentMode={setCurrentMode}
             studioConfig={studioConfig}
           />
 
           <main className="flex-1">
-            {activeClientTab === 'catalog' && (
+            {activeClientTab === 'home' && (
               <>
                 <HeroBanner
                   studioConfig={studioConfig}
-                  onExploreCatalog={() => {
-                    const el = document.getElementById('catalog-section');
-                    if (el) el.scrollIntoView({ behavior: 'smooth' });
-                  }}
+                  onExploreCatalog={handleOpenFullCatalog}
                   onOpenAppointment={() => {
                     setAppointmentKebaya(null);
                     setAppointmentPreselectedDate(null);
                     setIsAppointmentOpen(true);
                   }}
                 />
-                <div id="catalog-section">
-                  <CatalogView
-                    kebayas={kebayas}
-                    bookings={bookings}
-                    onSelectKebaya={(k) => setDetailKebaya(k)}
-                  />
-                </div>
+
+                <AdvantagesSection
+                  studioConfig={studioConfig}
+                  onOpenAppointment={() => {
+                    setAppointmentKebaya(null);
+                    setAppointmentPreselectedDate(null);
+                    setIsAppointmentOpen(true);
+                  }}
+                />
+
+                <HowToRentView studioConfig={studioConfig} />
+
+                <FeaturedCatalogSection
+                  kebayas={kebayas}
+                  onSelectKebaya={(k) => setDetailKebaya(k)}
+                  onOpenFullCatalog={handleOpenFullCatalog}
+                />
               </>
             )}
 
-            {activeClientTab === 'terms' && (
-              <HowToRentView studioConfig={studioConfig} />
+            {activeClientTab === 'catalog' && (
+              <CatalogView
+                kebayas={kebayas}
+                bookings={bookings}
+                onSelectKebaya={(k) => setDetailKebaya(k)}
+                onBackToHome={() => handleNavigateHomeSection(null, 'hero')}
+              />
             )}
           </main>
 

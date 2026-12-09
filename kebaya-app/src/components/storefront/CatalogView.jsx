@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { Search, Calendar, Eye } from 'lucide-react';
+import { Search, Calendar, Eye, ArrowLeft } from 'lucide-react';
 import { CATEGORIES, SIZES } from '../../data/kebayaData';
 
-export function CatalogView({ kebayas, bookings = [], onSelectKebaya }) {
+export function CatalogView({ kebayas, bookings = [], onSelectKebaya, onBackToHome }) {
   const getTodayStr = () => {
     const now = new Date();
     const y = now.getFullYear();
@@ -82,7 +82,17 @@ export function CatalogView({ kebayas, bookings = [], onSelectKebaya }) {
   });
 
   return (
-    <section className="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <section className="pt-8 sm:pt-12 pb-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      {onBackToHome && (
+        <button
+          type="button"
+          onClick={onBackToHome}
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-stone-500 hover:text-[#7A1C30] mb-5 transition-colors cursor-pointer"
+        >
+          <ArrowLeft className="w-3.5 h-3.5" />
+          <span>Kembali ke Beranda</span>
+        </button>
+      )}
       
       {/* Title & Stats */}
       <div className="flex flex-col md:flex-row md:items-end justify-between mb-8 pb-4 border-b border-[#EBDCE0] gap-4">

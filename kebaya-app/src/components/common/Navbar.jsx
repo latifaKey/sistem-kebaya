@@ -2,31 +2,49 @@ import React, { useState } from 'react';
 import { ShieldCheck, Menu, X } from 'lucide-react';
 import { STUDIO_CONFIG } from '../../data/financialData';
 
-export function Navbar({ activeTab, setActiveTab, currentMode, setCurrentMode, studioConfig = STUDIO_CONFIG }) {
+export function Navbar({
+  activeTab,
+  activeSection,
+  onNavigateHomeSection,
+  onOpenCatalogPage,
+  currentMode,
+  setCurrentMode,
+  studioConfig = STUDIO_CONFIG
+}) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const navItems = [
-    { id: 'catalog', label: 'Katalog Koleksi' },
-    { id: 'terms', label: 'Panduan Sewa' },
+    { id: 'keunggulan', label: 'Keunggulan', kind: 'section', sectionId: 'keunggulan-section' },
+    { id: 'cara-sewa', label: 'Cara Sewa', kind: 'section', sectionId: 'cara-sewa-section' },
+    { id: 'catalog', label: 'Koleksi', kind: 'page' }
   ];
+
+  const handleNavClick = (item) => {
+    if (item.kind === 'page') {
+      onOpenCatalogPage();
+    } else {
+      onNavigateHomeSection(item.sectionId, item.id);
+    }
+    setMobileMenuOpen(false);
+  };
 
   return (
     <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-stone-200/80 shadow-2xs">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16 sm:h-20 gap-2">
-          
+
           {/* Brand Logo & Name (Left) */}
-          <div 
+          <div
             onClick={() => {
               if (currentMode !== 'client') setCurrentMode('client');
-              setActiveTab('catalog');
+              onNavigateHomeSection(null, 'hero');
             }}
             className="cursor-pointer group flex items-center gap-2.5 sm:gap-3.5 select-none min-w-0"
           >
             <div className="relative flex-shrink-0">
-              <img 
-                src="/images/logo_bywazu.png" 
-                alt="FlashKeyBaya" 
+              <img
+                src="/images/logo_bywazu.png"
+                alt="FlashKeyBaya"
                 className="w-9 h-9 sm:w-12 sm:h-12 rounded-full object-cover ring-1 ring-stone-200/80 shadow-xs group-hover:scale-105 transition-transform bg-[#F4F0EB]"
               />
             </div>
@@ -40,31 +58,29 @@ export function Navbar({ activeTab, setActiveTab, currentMode, setCurrentMode, s
             </div>
           </div>
 
-          {/* Center Navigation - Single Unified Minimal Floating Segment Bar */}
+          {/* Center Navigation - Clean Minimal Typography Links */}
           {currentMode === 'client' && (
-            <nav className="hidden lg:flex items-center p-1 bg-stone-100/80 backdrop-blur-sm rounded-full border border-stone-200/60 shadow-2xs">
+            <nav className="hidden lg:flex items-center gap-9">
               {navItems.map((item) => {
-                const isActive = activeTab === item.id;
-                const Icon = item.icon;
+                const isActive =
+                  item.kind === 'page'
+                    ? activeTab === 'catalog'
+                    : activeTab === 'home' && activeSection === item.id;
 
                 return (
                   <button
                     key={item.id}
-                    onClick={() => setActiveTab(item.id)}
-                    className={`px-4 py-2 rounded-full text-xs font-medium tracking-wide transition-all flex items-center gap-1.5 cursor-pointer ${
+                    type="button"
+                    onClick={() => handleNavClick(item)}
+                    className={`relative py-2 text-sm tracking-wide transition-colors cursor-pointer ${
                       isActive
-                        ? 'bg-[#7A1C30] text-white shadow-xs font-semibold'
-                        : 'text-stone-600 hover:text-stone-900 hover:bg-white/60'
+                        ? 'text-[#7A1C30] font-semibold'
+                        : 'text-stone-700 hover:text-[#7A1C30] font-medium'
                     }`}
                   >
-                    {Icon && <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-rose-200' : 'text-stone-400'}`} />}
                     <span>{item.label}</span>
-                    {item.count > 0 && (
-                      <span className={`px-1.5 py-0.2 text-[9px] font-bold rounded-full ${
-                        isActive ? 'bg-white/20 text-white' : 'bg-rose-100 text-[#7A1C30]'
-                      }`}>
-                        {item.count}
-                      </span>
+                    {isActive && (
+                      <span className="absolute left-0 right-0 -bottom-0.5 h-0.5 rounded-full bg-[#7A1C30]" />
                     )}
                   </button>
                 );
@@ -72,11 +88,10 @@ export function Navbar({ activeTab, setActiveTab, currentMode, setCurrentMode, s
             </nav>
           )}
 
-          {/* Right Area - Obvious Studio Admin Switch */}
+          {/* Right Area - Studio Admin Switch */}
           <div className="flex items-center gap-1.5 sm:gap-3 flex-shrink-0">
-            
-            {/* Clear & Obvious Studio Admin Button */}
             <button
+              type="button"
               onClick={() => setCurrentMode('admin')}
               className="btn-glass px-3 sm:px-4 py-1.5 sm:py-2 rounded-full text-xs font-semibold text-stone-700 hover:text-[#7A1C30] flex items-center gap-1.5 border border-stone-200/90 shadow-2xs hover:shadow-xs transition-all cursor-pointer group whitespace-nowrap"
               title="Beralih ke Dashboard Web Admin Studio"
@@ -88,8 +103,9 @@ export function Navbar({ activeTab, setActiveTab, currentMode, setCurrentMode, s
             {/* Mobile Hamburger Toggle */}
             {currentMode === 'client' && (
               <button
+                type="button"
                 onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-                className="lg:hidden p-2 rounded-full text-stone-600 hover:text-stone-900 hover:bg-stone-100 transition-colors"
+                className="lg:hidden p-2 rounded-full text-stone-600 hover:text-stone-900 hover:bg-stone-100 transition-colors cursor-pointer"
                 aria-label="Toggle menu"
               >
                 {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -103,40 +119,46 @@ export function Navbar({ activeTab, setActiveTab, currentMode, setCurrentMode, s
       {/* Mobile Dropdown Menu */}
       {mobileMenuOpen && currentMode === 'client' && (
         <div className="lg:hidden border-t border-stone-200 bg-white/95 backdrop-blur-xl px-4 py-3 space-y-1 animate-fadeIn">
+          <button
+            type="button"
+            onClick={() => {
+              onNavigateHomeSection(null, 'hero');
+              setMobileMenuOpen(false);
+            }}
+            className={`w-full text-left px-4 py-2.5 rounded-xl text-xs font-medium transition-all ${
+              activeTab === 'home' && activeSection === 'hero'
+                ? 'bg-[#FAF0F3] text-[#7A1C30] font-semibold border border-[#E5C3CE]'
+                : 'text-stone-700 hover:bg-stone-100'
+            }`}
+          >
+            Beranda
+          </button>
+
           {navItems.map((item) => {
-            const isActive = activeTab === item.id;
-            const Icon = item.icon;
+            const isActive =
+              item.kind === 'page'
+                ? activeTab === 'catalog'
+                : activeTab === 'home' && activeSection === item.id;
 
             return (
               <button
                 key={item.id}
-                onClick={() => {
-                  setActiveTab(item.id);
-                  setMobileMenuOpen(false);
-                }}
-                className={`w-full flex items-center justify-between px-4 py-2.5 rounded-xl text-xs font-medium transition-all ${
+                type="button"
+                onClick={() => handleNavClick(item)}
+                className={`w-full text-left px-4 py-2.5 rounded-xl text-xs font-medium transition-all ${
                   isActive
-                    ? 'bg-[#7A1C30] text-white font-semibold'
+                    ? 'bg-[#FAF0F3] text-[#7A1C30] font-semibold border border-[#E5C3CE]'
                     : 'text-stone-700 hover:bg-stone-100'
                 }`}
               >
-                <div className="flex items-center gap-2">
-                  {Icon && <Icon className="w-4 h-4" />}
-                  <span>{item.label}</span>
-                </div>
-                {item.count > 0 && (
-                  <span className={`px-2 py-0.5 text-[10px] font-bold rounded-full ${
-                    isActive ? 'bg-white/20 text-white' : 'bg-rose-100 text-[#7A1C30]'
-                  }`}>
-                    {item.count}
-                  </span>
-                )}
+                {item.label}
               </button>
             );
           })}
 
-          <div className="pt-2 border-t border-stone-100 space-y-2">
+          <div className="pt-2 border-t border-stone-100">
             <button
+              type="button"
               onClick={() => {
                 setCurrentMode('admin');
                 setMobileMenuOpen(false);
@@ -149,7 +171,6 @@ export function Navbar({ activeTab, setActiveTab, currentMode, setCurrentMode, s
           </div>
         </div>
       )}
-
     </header>
   );
 }

@@ -64,7 +64,10 @@ export function HowToRentView({ studioConfig = STUDIO_CONFIG }) {
   };
 
   return (
-    <section className="pt-10 sm:pt-14 pb-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <section
+      id="cara-sewa-section"
+      className="scroll-mt-24 py-14 sm:py-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8"
+    >
       {/* Header */}
       <div className="text-center max-w-2xl mx-auto mb-10 sm:mb-12">
         <span className="inline-block text-[11px] font-bold uppercase tracking-widest text-[#7A1C30] bg-[#FAF0F3] border border-[#E5C3CE] px-3.5 py-1 rounded-full mb-3">
