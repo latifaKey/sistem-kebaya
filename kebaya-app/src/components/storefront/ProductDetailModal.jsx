@@ -1,14 +1,13 @@
 import React, { useState } from 'react';
-import { X, ChevronLeft, ChevronRight, CheckCircle2, AlertCircle, Calendar, Clock, Ruler, Info } from 'lucide-react';
+import { X, ChevronLeft, ChevronRight, CheckCircle2, Calendar, Ruler, Info } from 'lucide-react';
 
 export function ProductDetailModal({ kebaya, onClose, onOpenBooking, onOpenAppointment }) {
-  if (!kebaya) return null;
-
-  const now = new Date();
   const [activeImageIdx, setActiveImageIdx] = useState(0);
-  const [selectedMonth, setSelectedMonth] = useState(now.getMonth());
-  const [selectedYear, setSelectedYear] = useState(now.getFullYear());
+  const [selectedMonth, setSelectedMonth] = useState(() => new Date().getMonth());
+  const [selectedYear, setSelectedYear] = useState(() => new Date().getFullYear());
   const [selectedRentalDate, setSelectedRentalDate] = useState(null);
+
+  if (!kebaya) return null;
 
   // Month names
   const monthNames = [
@@ -327,7 +326,10 @@ export function ProductDetailModal({ kebaya, onClose, onOpenBooking, onOpenAppoi
                 </button>
 
                 <button
-                  onClick={() => { onClose(); onOpenAppointment && onOpenAppointment(kebaya); }}
+                  onClick={() => {
+                    onClose();
+                    if (onOpenAppointment) onOpenAppointment(kebaya);
+                  }}
                   className="py-3.5 px-6 rounded-full btn-glass text-[#7A1C30] font-semibold text-sm transition-all flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <Calendar className="w-4 h-4 text-[#7A1C30]" />

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   LayoutDashboard,
   Bell,
@@ -21,15 +21,91 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Menu,
-  X
+  X,
+  Search,
+  ChevronDown,
+  ChevronRight,
+  Store,
+  UserCog,
+  LogOut
 } from 'lucide-react';
 import { STUDIO_CONFIG } from '../../data/financialData';
+
+const MENU_GROUPS = [
+  {
+    id: 'utama',
+    category: 'Utama',
+    items: [
+      { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
+      { id: 'notifications', label: 'Notifikasi', icon: Bell, hasUnpaidBadge: true },
+    ]
+  },
+  {
+    id: 'operasional',
+    category: 'Operasional Sewa',
+    items: [
+      { id: 'rental-calendar', label: 'Kalender Booking', icon: CalendarCheck },
+      { id: 'bookings', label: 'Data Booking', icon: ClipboardList },
+      { id: 'appointment-admin', label: 'Jadwal Janji Temu', icon: CalendarDays },
+      { id: 'customers', label: 'Pelanggan (CRM)', icon: Users },
+    ]
+  },
+  {
+    id: 'inventaris',
+    category: 'Inventaris & Atelier',
+    items: [
+      { id: 'catalog-admin', label: 'Katalog Kebaya', icon: Shirt },
+      { id: 'inventory', label: 'Status Inventaris', icon: Boxes },
+      { id: 'maintenance', label: 'Maintenance & Laundry', icon: RefreshCw },
+    ]
+  },
+  {
+    id: 'keuangan',
+    category: 'Keuangan & Laporan',
+    items: [
+      { id: 'transactions', label: 'Transaksi', icon: Receipt },
+      { id: 'invoices', label: 'Invoice Generator', icon: FileText },
+      { id: 'payments', label: 'Pembayaran', icon: CreditCard },
+      { id: 'expenses', label: 'Pengeluaran', icon: TrendingDown },
+      { id: 'bep-analysis', label: 'Analisis BEP & ROI', icon: LineChart },
+      { id: 'reports', label: 'Laporan', icon: FileSpreadsheet },
+    ]
+  },
+  {
+    id: 'sistem',
+    category: 'Sistem',
+    items: [
+      { id: 'logs', label: 'Activity Log', icon: History },
+      { id: 'settings', label: 'Pengaturan', icon: Settings },
+    ]
+  }
+];
 
 export function AdminLayout({ activePage, setActivePage, onExitToClient, unpaidCount, studioConfig = STUDIO_CONFIG, children }) {
   // Sidebar open/close state (Default open on desktop)
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   // Mobile drawer open/close state
   const [isMobileDrawerOpen, setIsMobileDrawerOpen] = useState(false);
+  // Menu search filter
+  const [searchQuery, setSearchQuery] = useState('');
+
+  // Determine which group owns the current active page
+  const activeGroupId = useMemo(() => {
+    const found = MENU_GROUPS.find(g => g.items.some(item => item.id === activePage));
+    return found ? found.id : MENU_GROUPS[0].id;
+  }, [activePage]);
+
+  // Multi-expand accordion state (multiple groups can stay open at once)
+  const [openGroupIds, setOpenGroupIds] = useState(() => [activeGroupId]);
+  const [trackedActiveGroup, setTrackedActiveGroup] = useState(activeGroupId);
+
+  // Ensure the group containing activePage opens without closing other open groups
+  if (trackedActiveGroup !== activeGroupId) {
+    setTrackedActiveGroup(activeGroupId);
+    if (!openGroupIds.includes(activeGroupId)) {
+      setOpenGroupIds([...openGroupIds, activeGroupId]);
+    }
+  }
 
   // Curated Luxury Color Themes for Full Admin Area (persisted in localStorage)
   const [sidebarTheme, setSidebarTheme] = useState(() => {
@@ -53,169 +129,222 @@ export function AdminLayout({ activePage, setActivePage, onExitToClient, unpaidC
     'dusty-rose': {
       id: 'dusty-rose',
       label: 'Dusty Rose Silk',
-      asideBg: 'bg-[#EDE1E4] border-[#DEC5CC]',
-      headerBg: 'bg-[#E5D5D9] border-[#D8C2C7]',
+      asideBg: 'bg-[#F4EAED] border-[#E2CED4]',
       textColor: 'text-[#2D1B22]',
-      inactiveText: 'text-[#5C414A] hover:text-[#7A1C30] hover:bg-white/60',
-      activeBtn: 'bg-[#7A1C30] text-white shadow-xs',
-      categoryColor: 'text-[#876570]',
-      dividerColor: 'bg-[#D9C4C9]',
-      badgeActive: 'bg-white/20 text-white',
-      badgeInactive: 'bg-white/90 text-[#7A1C30] border border-[#D9C4C9]',
-      bottomBg: 'bg-[#E3D2D6] border-[#D5BFC5]',
-      dotBg: 'bg-[#EDE1E4]'
+      mutedText: 'text-[#7A5E67]',
+      brandAccent: 'text-[#7A1C30]',
+      cardBg: 'bg-white/80 border-[#E2CED4]',
+      cardIconBg: 'bg-[#7A1C30]/10 text-[#7A1C30]',
+      searchBg: 'bg-white/85 border-[#E2CED4] text-[#2D1B22] placeholder:text-[#967C85] focus-within:border-[#7A1C30]/50 focus-within:bg-white',
+      groupActiveText: 'text-[#7A1C30]',
+      groupInactiveText: 'text-[#735660] hover:text-[#2D1B22]',
+      groupDivider: 'border-[#E2CED4]/80',
+      itemActiveBg: 'bg-[#7A1C30]/10 text-[#7A1C30]',
+      itemActiveBar: 'bg-[#7A1C30]',
+      itemActiveIcon: 'text-[#7A1C30]',
+      itemInactive: 'text-[#3F2931] hover:text-[#7A1C30] hover:bg-white/65',
+      itemInactiveIcon: 'text-[#735660] group-hover:text-[#7A1C30]',
+      badgeActive: 'bg-[#7A1C30] text-white',
+      badgeInactive: 'bg-white/90 text-[#7A1C30] border border-[#DEC7CE]',
+      countText: 'text-[#876973]',
+      footerBg: 'bg-[#EFE3E7]/80 border-[#E2CED4]',
+      footerAction: 'text-[#3F2931] hover:text-[#7A1C30] hover:bg-white/70',
+      footerActionIcon: 'text-[#735660] group-hover:text-[#7A1C30]',
+      collapseBtn: 'text-[#6A4E57] hover:text-[#7A1C30] hover:bg-white/70',
+      iconRailActive: 'bg-[#7A1C30]/12 text-[#7A1C30]',
     },
     'espresso': {
       id: 'espresso',
       label: 'Velvet Espresso',
       asideBg: 'bg-[#221B1E] border-[#382B30]',
-      headerBg: 'bg-[#1C1618] border-[#382B30]',
       textColor: 'text-[#F5ECF0]',
-      inactiveText: 'text-[#B8A4AB] hover:text-white hover:bg-white/10',
-      activeBtn: 'bg-[#8F233B] text-white shadow-xs',
-      categoryColor: 'text-[#947E85]',
-      dividerColor: 'bg-[#382B30]',
-      badgeActive: 'bg-white/20 text-white',
+      mutedText: 'text-[#A69299]',
+      brandAccent: 'text-[#F2A2B5]',
+      cardBg: 'bg-[#2B2226] border-[#3D2F35]',
+      cardIconBg: 'bg-[#8F233B]/25 text-[#F2A2B5]',
+      searchBg: 'bg-[#1B1517] border-[#3D2F35] text-[#F5ECF0] placeholder:text-[#846F77] focus-within:border-[#F2A2B5]/50',
+      groupActiveText: 'text-[#F2A2B5]',
+      groupInactiveText: 'text-[#9D8890] hover:text-[#F5ECF0]',
+      groupDivider: 'border-[#382B30]',
+      itemActiveBg: 'bg-[#8F233B]/25 text-[#FFE0E8]',
+      itemActiveBar: 'bg-[#F2A2B5]',
+      itemActiveIcon: 'text-[#F2A2B5]',
+      itemInactive: 'text-[#D6C6CC] hover:text-white hover:bg-white/8',
+      itemInactiveIcon: 'text-[#A28D95] group-hover:text-[#F2A2B5]',
+      badgeActive: 'bg-[#F2A2B5] text-[#221B1E]',
       badgeInactive: 'bg-[#8F233B] text-white',
-      bottomBg: 'bg-[#1A1416] border-[#382B30]',
-      dotBg: 'bg-[#221B1E]'
+      countText: 'text-[#8F7A82]',
+      footerBg: 'bg-[#1B1518] border-[#382B30]',
+      footerAction: 'text-[#D6C6CC] hover:text-white hover:bg-white/8',
+      footerActionIcon: 'text-[#A28D95] group-hover:text-[#F2A2B5]',
+      collapseBtn: 'text-[#B8A4AB] hover:text-white hover:bg-white/10',
+      iconRailActive: 'bg-[#8F233B]/30 text-[#F2A2B5]',
     },
     'cashmere': {
       id: 'cashmere',
       label: 'Warm Cashmere',
-      asideBg: 'bg-[#EFE7E0] border-[#DECFC4]',
-      headerBg: 'bg-[#E6DCD3] border-[#D6C7BB]',
+      asideBg: 'bg-[#F4EDE6] border-[#E0D1C4]',
       textColor: 'text-[#2C231C]',
-      inactiveText: 'text-[#5C4E43] hover:text-[#7A1C30] hover:bg-white/60',
-      activeBtn: 'bg-[#7A1C30] text-white shadow-xs',
-      categoryColor: 'text-[#8C7A6E]',
-      dividerColor: 'bg-[#DAC9BC]',
-      badgeActive: 'bg-white/20 text-white',
+      mutedText: 'text-[#7F6D60]',
+      brandAccent: 'text-[#7A1C30]',
+      cardBg: 'bg-white/80 border-[#E0D1C4]',
+      cardIconBg: 'bg-[#7A1C30]/10 text-[#7A1C30]',
+      searchBg: 'bg-white/85 border-[#E0D1C4] text-[#2C231C] placeholder:text-[#968376] focus-within:border-[#7A1C30]/50 focus-within:bg-white',
+      groupActiveText: 'text-[#7A1C30]',
+      groupInactiveText: 'text-[#766457] hover:text-[#2C231C]',
+      groupDivider: 'border-[#E0D1C4]/80',
+      itemActiveBg: 'bg-[#7A1C30]/10 text-[#7A1C30]',
+      itemActiveBar: 'bg-[#7A1C30]',
+      itemActiveIcon: 'text-[#7A1C30]',
+      itemInactive: 'text-[#42352C] hover:text-[#7A1C30] hover:bg-white/65',
+      itemInactiveIcon: 'text-[#766457] group-hover:text-[#7A1C30]',
+      badgeActive: 'bg-[#7A1C30] text-white',
       badgeInactive: 'bg-white/90 text-[#7A1C30] border border-[#DAC9BC]',
-      bottomBg: 'bg-[#E4D9CE] border-[#D4C3B5]',
-      dotBg: 'bg-[#EFE7E0]'
+      countText: 'text-[#8C7A6E]',
+      footerBg: 'bg-[#EDE4DB]/80 border-[#E0D1C4]',
+      footerAction: 'text-[#42352C] hover:text-[#7A1C30] hover:bg-white/70',
+      footerActionIcon: 'text-[#766457] group-hover:text-[#7A1C30]',
+      collapseBtn: 'text-[#6E5C50] hover:text-[#7A1C30] hover:bg-white/70',
+      iconRailActive: 'bg-[#7A1C30]/12 text-[#7A1C30]',
     }
   };
 
   const currentTheme = themes[sidebarTheme] || themes['dusty-rose'];
 
-  // Grouped Navigation matching the exact user-approved design from Image 1
-  const menuGroups = [
-    {
-      category: 'Utama',
-      items: [
-        { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-        { id: 'notifications', label: 'Notifikasi', icon: Bell, badge: unpaidCount },
-      ]
-    },
-    {
-      category: 'Operasional Sewa',
-      items: [
-        { id: 'rental-calendar', label: 'Kalender Booking', icon: CalendarCheck },
-        { id: 'bookings', label: 'Data Booking', icon: ClipboardList },
-        { id: 'appointment-admin', label: 'Jadwal Janji Temu', icon: CalendarDays },
-        { id: 'customers', label: 'Pelanggan (CRM)', icon: Users },
-      ]
-    },
-    {
-      category: 'Inventaris & Atelier',
-      items: [
-        { id: 'catalog-admin', label: 'Katalog Kebaya', icon: Shirt },
-        { id: 'inventory', label: 'Status Inventaris', icon: Boxes },
-        { id: 'maintenance', label: 'Maintenance & Laundry', icon: RefreshCw },
-      ]
-    },
-    {
-      category: 'Keuangan & Laporan',
-      items: [
-        { id: 'transactions', label: 'Transaksi', icon: Receipt },
-        { id: 'invoices', label: 'Invoice Generator', icon: FileText },
-        { id: 'payments', label: 'Pembayaran', icon: CreditCard },
-        { id: 'expenses', label: 'Pengeluaran', icon: TrendingDown },
-        { id: 'bep-analysis', label: 'Analisis BEP & ROI', icon: LineChart },
-        { id: 'reports', label: 'Laporan', icon: FileSpreadsheet },
-      ]
-    },
-    {
-      category: 'Sistem',
-      items: [
-        { id: 'logs', label: 'Activity Log', icon: History },
-        { id: 'settings', label: 'Pengaturan', icon: Settings },
-      ]
-    }
-  ];
+  // Attach dynamic badge counts and apply search filter
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const menuGroups = useMemo(() => {
+    return MENU_GROUPS.map(group => ({
+      ...group,
+      items: group.items.map(item => ({
+        ...item,
+        badge: item.hasUnpaidBadge ? unpaidCount : 0
+      }))
+    }));
+  }, [unpaidCount]);
+
+  const filteredGroups = useMemo(() => {
+    if (!normalizedQuery) return menuGroups;
+    return menuGroups
+      .map(group => {
+        const groupMatches = group.category.toLowerCase().includes(normalizedQuery);
+        const matchingItems = groupMatches
+          ? group.items
+          : group.items.filter(item => item.label.toLowerCase().includes(normalizedQuery));
+        return { ...group, items: matchingItems };
+      })
+      .filter(group => group.items.length > 0);
+  }, [menuGroups, normalizedQuery]);
 
   const allItems = menuGroups.flatMap(g => g.items);
   const currentItem = allItems.find(m => m.id === activePage) || allItems[0];
 
+  const handleToggleGroup = (groupId) => {
+    setOpenGroupIds(prev =>
+      prev.includes(groupId) ? prev.filter(id => id !== groupId) : [...prev, groupId]
+    );
+  };
+
   const renderSidebarInner = (isExpanded, isMobile = false) => (
     <>
-      {/* Studio Brand Header — Fixed at Top (Does Not Scroll Away) */}
-      <div
-        className={`flex-shrink-0 border-b ${currentTheme.headerBg} select-none ${
-          isExpanded ? 'p-4' : 'py-3.5 px-2'
-        }`}
-      >
+      {/* Top Brand Logo + Identity Card + Search Box (Fixed Top Area) */}
+      <div className={`flex-shrink-0 select-none ${isExpanded ? 'px-3.5 pt-3.5 pb-2.5 space-y-3' : 'py-3.5 px-2'}`}>
         {isExpanded ? (
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-3 overflow-hidden min-w-0">
-              <img
-                src="/images/logo_bywazu.png"
-                alt="Bywazu Logo"
-                className="w-10 h-10 rounded-full object-cover ring-1 ring-stone-200/80 shadow-2xs flex-shrink-0 bg-[#F4F0EB]"
-              />
+          <>
+            {/* Brand Logo Header Row */}
+            <div className="flex items-center justify-between gap-2 px-0.5">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <img
+                  src="/images/logo_bywazu.png"
+                  alt="FlashKeyBaya Logo"
+                  className="w-9 h-9 rounded-full object-cover ring-1 ring-black/10 shadow-2xs flex-shrink-0 bg-[#F4F0EB]"
+                />
+                <div className="min-w-0">
+                  <span className={`font-serif text-[17px] font-bold tracking-wide ${currentTheme.textColor} truncate block leading-none`}>
+                    {studioConfig.name}
+                  </span>
+                  <span className={`text-[9.5px] font-semibold tracking-wider uppercase ${currentTheme.brandAccent} block mt-1 truncate`}>
+                    Atelier Management System
+                  </span>
+                </div>
+              </div>
+
+              {!isMobile ? (
+                <button
+                  onClick={() => setIsSidebarOpen(false)}
+                  title="Perkecil sidebar"
+                  aria-label="Perkecil sidebar"
+                  className={`p-1.5 rounded-lg flex-shrink-0 transition-colors cursor-pointer ${currentTheme.collapseBtn}`}
+                >
+                  <PanelLeftClose className="w-4 h-4" />
+                </button>
+              ) : (
+                <button
+                  onClick={() => setIsMobileDrawerOpen(false)}
+                  className={`p-1.5 rounded-lg cursor-pointer ${currentTheme.collapseBtn}`}
+                  title="Tutup Menu"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              )}
+            </div>
+
+            {/* Workspace / Identity Card */}
+            <div className={`rounded-xl border p-2.5 flex items-center gap-3 transition-colors ${currentTheme.cardBg}`}>
+              <div className={`w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0 ${currentTheme.cardIconBg}`}>
+                <Store className="w-[18px] h-[18px]" />
+              </div>
               <div className="min-w-0 flex-1">
-                <span className={`font-serif text-lg font-bold tracking-wider ${currentTheme.textColor} truncate block leading-tight`}>
-                  {studioConfig.name}
-                </span>
-                <p className="text-[9px] tracking-widest uppercase text-[#7A1C30] font-bold truncate mt-0.5">
-                  Studio Management &bull; {studioConfig.city?.split(',')[0] || 'Mojokerto'}
+                <p className={`text-[13px] font-bold leading-tight truncate ${currentTheme.textColor}`}>
+                  Studio {studioConfig.city?.split(',')[0] || 'Mojokerto'}
                 </p>
+                <div className="flex items-center gap-1.5 mt-0.5">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 flex-shrink-0" />
+                  <p className={`text-[11px] font-medium truncate ${currentTheme.mutedText}`}>
+                    Admin Studio &bull; Online
+                  </p>
+                </div>
               </div>
             </div>
 
-            {!isMobile ? (
-              <button
-                onClick={() => setIsSidebarOpen(false)}
-                title="Tutup sidebar"
-                aria-label="Tutup sidebar"
-                className={`p-2 rounded-full flex-shrink-0 transition-colors cursor-pointer ${
-                  sidebarTheme === 'espresso'
-                    ? 'text-[#B8A4AB] hover:text-white hover:bg-white/10'
-                    : 'text-[#5C414A] hover:text-[#7A1C30] hover:bg-black/5'
-                }`}
-              >
-                <PanelLeftClose className="w-4 h-4" />
-              </button>
-            ) : (
-              <button
-                onClick={() => setIsMobileDrawerOpen(false)}
-                className="p-1.5 rounded-full text-stone-600 hover:text-stone-900 hover:bg-black/5 cursor-pointer"
-                title="Tutup Menu"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            )}
-          </div>
+            {/* Search Menu Input */}
+            <div className={`relative flex items-center rounded-xl border transition-colors ${currentTheme.searchBg}`}>
+              <Search className={`w-4 h-4 ml-3 flex-shrink-0 ${currentTheme.mutedText}`} />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Cari menu..."
+                aria-label="Cari menu"
+                className="w-full bg-transparent px-2.5 py-2 text-[12.5px] font-medium outline-none"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  className={`mr-2 p-0.5 rounded-md cursor-pointer ${currentTheme.mutedText} hover:opacity-80`}
+                  title="Hapus pencarian"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+          </>
         ) : (
           <div className="flex items-center justify-center py-0.5">
             <button
               onClick={() => !isMobile && setIsSidebarOpen(true)}
-              title="Buka sidebar"
-              aria-label="Buka sidebar"
+              title="Lebarkan sidebar"
+              aria-label="Lebarkan sidebar"
               className="group relative w-10 h-10 rounded-full flex items-center justify-center cursor-pointer"
             >
               <img
                 src="/images/logo_bywazu.png"
-                alt="Bywazu Logo"
-                className="w-10 h-10 rounded-full object-cover ring-1 ring-stone-200/80 shadow-2xs bg-[#F4F0EB] transition-opacity duration-200 group-hover:opacity-0"
+                alt="FlashKeyBaya Logo"
+                className="w-10 h-10 rounded-full object-cover ring-1 ring-black/10 shadow-2xs bg-[#F4F0EB] transition-opacity duration-200 group-hover:opacity-0"
               />
               <span
-                className={`absolute inset-0 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-200 ${
-                  sidebarTheme === 'espresso'
-                    ? 'bg-white/10 text-white'
-                    : 'bg-black/5 text-[#7A1C30]'
-                }`}
+                className={`absolute inset-0 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-200 ${currentTheme.collapseBtn}`}
               >
                 <PanelLeftOpen className="w-4 h-4" />
               </span>
@@ -224,29 +353,123 @@ export function AdminLayout({ activePage, setActivePage, onExitToClient, unpaidC
         )}
       </div>
 
-      {/* Navigation Links Grouped by Business Function — Scrollable Middle Area */}
-      <nav className={`flex-1 min-h-0 overflow-y-auto p-2.5 ${isExpanded ? 'space-y-3' : 'space-y-2'}`}>
-          {menuGroups.map((group) => (
-            <div key={group.category} className="space-y-0.5">
-              
-              {/* Category Header */}
-              {isExpanded ? (
-                <div className="px-3 pt-1.5 pb-1 flex items-center gap-2 select-none">
-                  <span className={`text-[9px] font-bold tracking-[0.2em] uppercase ${currentTheme.categoryColor}`}>
-                    {group.category}
-                  </span>
-                  <div className={`h-px flex-1 ${currentTheme.dividerColor}`} />
-                </div>
-              ) : (
-                <div className="py-1 px-0.5 flex flex-col items-center select-none">
-                  <span className={`text-[8px] font-bold ${currentTheme.categoryColor} uppercase truncate px-0.5 text-center block tracking-tight`}>
-                    {group.category.slice(0, 4)}
-                  </span>
-                  <div className={`w-5 h-px ${currentTheme.dividerColor} mt-0.5`} />
-                </div>
-              )}
+      {/* Collapsible Accordion Navigation — Scrollable Middle Area */}
+      <nav className={`flex-1 min-h-0 overflow-y-auto ${isExpanded ? 'px-3.5 pb-3' : 'px-2 py-2 space-y-1.5'}`}>
+        {isExpanded ? (
+          filteredGroups.length > 0 ? (
+            <div className="divide-y divide-transparent">
+              {filteredGroups.map((group, idx) => {
+                const isGroupOpen = normalizedQuery ? true : openGroupIds.includes(group.id);
+                const hasActiveItem = group.items.some(item => item.id === activePage);
 
-              {/* Group Items */}
+                return (
+                  <div
+                    key={group.id}
+                    className={`${idx > 0 ? `border-t ${currentTheme.groupDivider}` : ''} py-2`}
+                  >
+                    {/* Accordion Category Trigger */}
+                    <button
+                      type="button"
+                      onClick={() => handleToggleGroup(group.id)}
+                      aria-expanded={isGroupOpen}
+                      className={`w-full flex items-center justify-between px-1.5 py-1.5 rounded-lg transition-colors cursor-pointer select-none ${
+                        isGroupOpen || hasActiveItem
+                          ? currentTheme.groupActiveText
+                          : currentTheme.groupInactiveText
+                      }`}
+                    >
+                      <span className="text-[11px] font-bold tracking-[0.06em] uppercase truncate">
+                        {group.category}
+                      </span>
+                      <div className="flex items-center gap-2 flex-shrink-0">
+                        <span className={`text-[11px] font-semibold tabular-nums ${currentTheme.countText}`}>
+                          {group.items.length}
+                        </span>
+                        {isGroupOpen ? (
+                          <ChevronDown className="w-3.5 h-3.5 opacity-80" />
+                        ) : (
+                          <ChevronRight className="w-3.5 h-3.5 opacity-70" />
+                        )}
+                      </div>
+                    </button>
+
+                    {/* Group Menu Items */}
+                    {isGroupOpen && (
+                      <div className="mt-1 space-y-0.5">
+                        {group.items.map((item) => {
+                          const Icon = item.icon;
+                          const isActive = activePage === item.id;
+
+                          return (
+                            <button
+                              key={item.id}
+                              type="button"
+                              onClick={() => {
+                                setActivePage(item.id);
+                                if (isMobile) setIsMobileDrawerOpen(false);
+                              }}
+                              className={`w-full relative overflow-hidden flex items-center justify-between pl-3.5 pr-3 py-2.5 rounded-xl text-[13px] transition-all cursor-pointer group ${
+                                isActive
+                                  ? `${currentTheme.itemActiveBg} font-bold`
+                                  : `${currentTheme.itemInactive} font-semibold`
+                              }`}
+                            >
+                              {/* Left Vertical Accent Bar for Active Item */}
+                              {isActive && (
+                                <span
+                                  aria-hidden="true"
+                                  className={`absolute left-0 inset-y-0 w-[3.5px] ${currentTheme.itemActiveBar}`}
+                                />
+                              )}
+
+                              <div className="flex items-center gap-3 min-w-0">
+                                <Icon
+                                  className={`w-[17px] h-[17px] flex-shrink-0 transition-colors ${
+                                    isActive ? currentTheme.itemActiveIcon : currentTheme.itemInactiveIcon
+                                  }`}
+                                />
+                                <span className="truncate">{item.label}</span>
+                              </div>
+
+                              {item.badge > 0 && (
+                                <span
+                                  className={`px-2 py-0.5 text-[10px] font-bold rounded-full flex-shrink-0 tabular-nums ${
+                                    isActive ? currentTheme.badgeActive : currentTheme.badgeInactive
+                                  }`}
+                                >
+                                  {item.badge}
+                                </span>
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="py-8 px-3 text-center">
+              <p className={`text-xs font-semibold ${currentTheme.mutedText}`}>
+                Menu &ldquo;{searchQuery}&rdquo; tidak ditemukan
+              </p>
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                className={`mt-2 text-[11px] font-bold underline cursor-pointer ${currentTheme.brandAccent}`}
+              >
+                Tampilkan semua menu
+              </button>
+            </div>
+          )
+        ) : (
+          /* Collapsed Icon Rail Mode */
+          menuGroups.map((group, idx) => (
+            <div
+              key={group.id}
+              className={`space-y-1 ${idx > 0 ? `pt-2 border-t ${currentTheme.groupDivider}` : ''}`}
+            >
               {group.items.map((item) => {
                 const Icon = item.icon;
                 const isActive = activePage === item.id;
@@ -254,112 +477,119 @@ export function AdminLayout({ activePage, setActivePage, onExitToClient, unpaidC
                 return (
                   <button
                     key={item.id}
-                    onClick={() => {
-                      setActivePage(item.id);
-                      if (isMobile) setIsMobileDrawerOpen(false);
-                    }}
-                    title={!isExpanded ? item.label : undefined}
-                    className={`w-full flex items-center ${
-                      isExpanded ? 'justify-between px-3.5 py-2.5' : 'justify-center p-2.5'
-                    } rounded-xl text-xs font-medium transition-all relative cursor-pointer group ${
-                      isActive
-                        ? currentTheme.activeBtn
-                        : currentTheme.inactiveText
+                    type="button"
+                    onClick={() => setActivePage(item.id)}
+                    title={`${group.category} — ${item.label}`}
+                    className={`w-full relative overflow-hidden flex items-center justify-center p-2.5 rounded-xl transition-all cursor-pointer group ${
+                      isActive ? currentTheme.iconRailActive : currentTheme.itemInactive
                     }`}
                   >
-                    <div className={`flex items-center ${isExpanded ? 'gap-2.5 min-w-0' : 'justify-center'}`}>
-                      <Icon className={`w-4 h-4 flex-shrink-0 ${isActive ? 'text-white' : 'opacity-70 group-hover:opacity-100'}`} />
-                      {isExpanded && <span className="truncate">{item.label}</span>}
-                    </div>
-
-                    {/* Notification Badges (Expanded) */}
-                    {isExpanded && item.badge > 0 && (
-                      <span className={`px-2 py-0.5 text-[10px] font-bold rounded-full flex-shrink-0 ${
-                        isActive ? currentTheme.badgeActive : currentTheme.badgeInactive
-                      }`}>
-                        {item.badge}
-                      </span>
+                    {isActive && (
+                      <span
+                        aria-hidden="true"
+                        className={`absolute left-0 inset-y-1.5 w-[3px] rounded-r-full ${currentTheme.itemActiveBar}`}
+                      />
                     )}
-
-                    {/* Collapsed dot badge (Icon Rail) */}
-                    {!isExpanded && item.badge > 0 && (
-                      <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-[#7A1C30] ring-2 ring-white" />
+                    <Icon
+                      className={`w-[18px] h-[18px] ${
+                        isActive ? currentTheme.itemActiveIcon : currentTheme.itemInactiveIcon
+                      }`}
+                    />
+                    {item.badge > 0 && (
+                      <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#7A1C30] ring-2 ring-white" />
                     )}
                   </button>
                 );
               })}
             </div>
-          ))}
+          ))
+        )}
       </nav>
 
-      {/* User Profile & Return to Public Website (Fixed Bottom) */}
-      <div className={`flex-shrink-0 p-3.5 border-t ${currentTheme.bottomBg} ${isExpanded ? '' : 'flex flex-col items-center'}`}>
+      {/* Fixed Bottom Footer (Clean Action Rows + Theme Switcher) */}
+      <div className={`flex-shrink-0 border-t ${currentTheme.footerBg} ${isExpanded ? 'px-3.5 py-2.5 space-y-1' : 'p-2 flex flex-col items-center gap-1.5'}`}>
         {isExpanded ? (
           <>
-            <div className="flex items-center justify-between mb-2">
-              <div>
-                <p className={`text-xs font-bold ${currentTheme.textColor}`}>Admin / Owner</p>
-                <p className="text-[10px] opacity-75 font-medium">Studio Mojokerto</p>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-full bg-emerald-500 ring-4 ring-emerald-500/20" title="Sistem Aktif & Terhubung" />
-                <span className="text-[10px] font-semibold text-emerald-600">Online</span>
-              </div>
-            </div>
-
-            {/* Palette Color Switcher: 3 curated luxury options */}
-            <div className="flex items-center justify-between py-2 border-t border-black/10 my-1.5">
-              <span className="text-[10px] font-semibold opacity-70">Warna Tema:</span>
+            {/* Compact Theme Swatch Bar */}
+            <div className="flex items-center justify-between px-2.5 py-1.5">
+              <span className={`text-[11px] font-semibold ${currentTheme.mutedText}`}>Tema Tampilan</span>
               <div className="flex items-center gap-1.5">
                 <button
+                  type="button"
                   onClick={() => handleSelectTheme('dusty-rose')}
                   title="Dusty Rose Silk (Lembut & Anggun)"
                   className={`w-4 h-4 rounded-full bg-[#EDE1E4] border-2 transition-transform cursor-pointer ${
-                    sidebarTheme === 'dusty-rose' ? 'border-[#7A1C30] scale-125 shadow-xs' : 'border-stone-400/60'
+                    sidebarTheme === 'dusty-rose' ? 'border-[#7A1C30] scale-120 shadow-xs' : 'border-stone-400/60'
                   }`}
                 />
                 <button
+                  type="button"
                   onClick={() => handleSelectTheme('espresso')}
                   title="Velvet Espresso (Dark Mode Mewah)"
                   className={`w-4 h-4 rounded-full bg-[#221B1E] border-2 transition-transform cursor-pointer ${
-                    sidebarTheme === 'espresso' ? 'border-[#F09BB0] scale-125 shadow-xs' : 'border-stone-400/60'
+                    sidebarTheme === 'espresso' ? 'border-[#F2A2B5] scale-120 shadow-xs' : 'border-stone-400/60'
                   }`}
                 />
                 <button
+                  type="button"
                   onClick={() => handleSelectTheme('cashmere')}
                   title="Warm Cashmere (Hangat Natural)"
                   className={`w-4 h-4 rounded-full bg-[#EFE7E0] border-2 transition-transform cursor-pointer ${
-                    sidebarTheme === 'cashmere' ? 'border-[#7A1C30] scale-125 shadow-xs' : 'border-stone-400/60'
+                    sidebarTheme === 'cashmere' ? 'border-[#7A1C30] scale-120 shadow-xs' : 'border-stone-400/60'
                   }`}
                 />
               </div>
             </div>
 
+            {/* Footer Action 1: Profil & Pengaturan */}
             <button
+              type="button"
+              onClick={() => {
+                setActivePage('settings');
+                if (isMobile) setIsMobileDrawerOpen(false);
+              }}
+              className={`w-full flex items-center gap-3 px-2.5 py-2 rounded-xl text-[13px] font-semibold transition-colors cursor-pointer group ${
+                activePage === 'settings' ? currentTheme.itemActiveBg : currentTheme.footerAction
+              }`}
+            >
+              <UserCog className={`w-[17px] h-[17px] flex-shrink-0 ${activePage === 'settings' ? currentTheme.itemActiveIcon : currentTheme.footerActionIcon}`} />
+              <span className="truncate">Profil & Pengaturan</span>
+            </button>
+
+            {/* Footer Action 2: Keluar ke Website Publik */}
+            <button
+              type="button"
               onClick={() => {
                 onExitToClient();
                 if (isMobile) setIsMobileDrawerOpen(false);
               }}
-              className="w-full mt-1 py-2 px-3 rounded-xl bg-white/90 hover:bg-white text-stone-700 hover:text-[#7A1C30] border border-stone-200/80 text-xs font-semibold flex items-center justify-center gap-2 transition-all shadow-2xs cursor-pointer group"
+              className={`w-full flex items-center gap-3 px-2.5 py-2 rounded-xl text-[13px] font-semibold transition-colors cursor-pointer group ${currentTheme.footerAction}`}
             >
-              <ExternalLink className="w-3.5 h-3.5 text-stone-500 group-hover:text-[#7A1C30]" />
-              <span>Lihat Website Publik</span>
+              <LogOut className={`w-[17px] h-[17px] flex-shrink-0 ${currentTheme.footerActionIcon}`} />
+              <span className="truncate">Keluar ke Web Publik</span>
             </button>
           </>
         ) : (
-          <div className="flex flex-col items-center gap-2 py-1">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 ring-2 ring-white shadow-xs mb-1" title="Sistem Aktif & Terhubung" />
+          <>
             <button
-              onClick={() => {
-                onExitToClient();
-                if (isMobile) setIsMobileDrawerOpen(false);
-              }}
-              title="Lihat Website Publik"
-              className="p-2 rounded-xl bg-white/90 hover:bg-white text-stone-700 hover:text-[#7A1C30] transition-colors cursor-pointer shadow-2xs"
+              type="button"
+              onClick={() => setActivePage('settings')}
+              title="Profil & Pengaturan"
+              className={`p-2.5 rounded-xl transition-colors cursor-pointer ${
+                activePage === 'settings' ? currentTheme.iconRailActive : currentTheme.footerAction
+              }`}
             >
-              <ExternalLink className="w-4 h-4" />
+              <UserCog className="w-[18px] h-[18px]" />
             </button>
-          </div>
+            <button
+              type="button"
+              onClick={onExitToClient}
+              title="Keluar ke Web Publik"
+              className={`p-2.5 rounded-xl transition-colors cursor-pointer ${currentTheme.footerAction}`}
+            >
+              <LogOut className="w-[18px] h-[18px]" />
+            </button>
+          </>
         )}
       </div>
     </>
@@ -391,8 +621,8 @@ export function AdminLayout({ activePage, setActivePage, onExitToClient, unpaidC
       {/* Desktop Sticky Collapsible Sidebar */}
       <aside 
         className={`${
-          isSidebarOpen ? 'w-64' : 'w-16'
-        } ${currentTheme.asideBg} ${currentTheme.textColor} hidden lg:flex flex-col flex-shrink-0 shadow-sm border-r sticky top-0 h-screen overflow-hidden transition-all duration-300 z-30`}
+          isSidebarOpen ? 'w-[272px]' : 'w-16'
+        } ${currentTheme.asideBg} ${currentTheme.textColor} hidden lg:flex flex-col flex-shrink-0 shadow-xs border-r sticky top-0 h-screen overflow-hidden transition-all duration-300 z-30`}
       >
         {renderSidebarInner(isSidebarOpen, false)}
       </aside>
@@ -401,22 +631,23 @@ export function AdminLayout({ activePage, setActivePage, onExitToClient, unpaidC
       <main className="flex-1 flex flex-col min-w-0 overflow-y-auto transition-all duration-300">
         
         {/* Mobile-Only Minimal Top Bar (Hidden on Desktop for a Clean Workspace) */}
-        <header className="h-14 bg-white/95 backdrop-blur-md border-b border-stone-200/70 px-4 flex lg:hidden items-center justify-between sticky top-0 z-20">
-          <div className="flex items-center gap-3 min-w-0">
+        <header className="h-14 bg-white/95 backdrop-blur-md border-b border-stone-200/70 px-3.5 flex lg:hidden items-center justify-between gap-2 sticky top-0 z-20">
+          <div className="flex items-center gap-2.5 min-w-0">
             <button
               onClick={() => setIsMobileDrawerOpen(true)}
-              className="p-2 -ml-2 rounded-xl text-stone-700 hover:bg-stone-100 transition-colors cursor-pointer"
+              className="p-2 -ml-1.5 rounded-xl text-stone-700 hover:bg-stone-100 transition-colors cursor-pointer flex-shrink-0"
               title="Buka Menu"
+              aria-label="Buka Menu"
             >
               <Menu className="w-5 h-5" />
             </button>
-            <span className="font-serif font-bold text-stone-900 text-sm truncate">
+            <span className="font-serif font-bold text-stone-900 text-base truncate">
               {currentItem.label}
             </span>
           </div>
           <button
             onClick={onExitToClient}
-            className="text-xs font-medium text-[#7A1C30] flex items-center gap-1 cursor-pointer"
+            className="text-xs font-semibold text-[#7A1C30] flex items-center gap-1 cursor-pointer flex-shrink-0 px-2.5 py-1.5 rounded-full bg-rose-50/80 border border-rose-200/70"
           >
             <ExternalLink className="w-3.5 h-3.5" />
             <span>Web Publik</span>

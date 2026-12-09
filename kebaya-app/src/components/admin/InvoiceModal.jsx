@@ -1,5 +1,5 @@
 import React from 'react';
-import { X, Printer, Send, CheckCircle2, FileText, Download } from 'lucide-react';
+import { X, Printer, Send, CheckCircle2 } from 'lucide-react';
 import { STUDIO_CONFIG } from '../../data/financialData';
 
 export function InvoiceModal({ booking, onClose, onMarkAsPaid }) {
@@ -36,8 +36,8 @@ export function InvoiceModal({ booking, onClose, onMarkAsPaid }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-stone-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 animate-fadeIn">
-      <div className="relative bg-white rounded-3xl max-w-3xl w-full p-6 sm:p-8 shadow-2xl border border-rose-100">
+    <div className="fixed inset-0 z-50 overflow-y-auto bg-stone-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-2 sm:p-6 animate-fadeIn">
+      <div className="relative bg-white rounded-3xl max-w-3xl w-full max-h-[92vh] overflow-y-auto p-4 sm:p-8 shadow-2xl border border-rose-100">
         
         {/* Close Button */}
         <button

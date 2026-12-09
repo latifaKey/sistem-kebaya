@@ -1,24 +1,20 @@
 import React, { useState } from 'react';
 import {
+  AlertTriangle,
   Search,
   Plus,
-  Filter,
-  CheckCircle2,
-  Edit2,
-  FileText,
-  CreditCard,
-  Trash2,
-  ExternalLink,
-  ChevronRight,
-  ShieldCheck
+  CheckCircle2
 } from 'lucide-react';
+import { BOOKING_STATUS_OPTIONS, getOverdueInfo } from '../../utils/rentalStatus';
+import { StatusDropdown } from './StatusDropdown';
 
 export function BookingListView({
   bookings,
-  kebebaList,
+  lateFeePerDay,
   onOpenBookingDetail,
   onOpenInvoice,
   onMarkAsPaid,
+  onUpdateStatus,
   onNewBookingClick
 }) {
   const [search, setSearch] = useState('');
@@ -35,7 +31,10 @@ export function BookingListView({
       b.kebayaId.toLowerCase().includes(search.toLowerCase());
 
     const matchStatus =
-      statusFilter === 'Semua Status' || b.status.toLowerCase() === statusFilter.toLowerCase();
+      statusFilter === 'Semua Status' ||
+      (statusFilter === 'Overdue'
+        ? getOverdueInfo(b).isOverdue
+        : b.status.toLowerCase() === statusFilter.toLowerCase());
 
     const matchType =
       typeFilter === 'Semua Layanan' ||
@@ -46,7 +45,7 @@ export function BookingListView({
   });
 
   return (
-    <div className="p-6 sm:p-8 space-y-6">
+    <div className="p-4 sm:p-8 space-y-5 sm:space-y-6">
       
       {/* Page Title & Add Button */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -80,9 +79,11 @@ export function BookingListView({
               className="w-full p-2.5 rounded-xl border border-stone-200 bg-white outline-hidden focus:border-[#7A1C30]"
             >
               <option value="Semua Status">Semua Status</option>
-              <option value="Reserved">Reserved</option>
-              <option value="Rented">Sedang Disewa (Rented)</option>
-              <option value="Completed">Selesai (Completed)</option>
+              <option value="Reserved">Dipesan (Belum Diambil)</option>
+              <option value="Rented">Sudah Diambil / Dipakai</option>
+              <option value="Overdue">Terlambat Kembali (Overdue)</option>
+              <option value="Completed">Sudah Kembali (Selesai)</option>
+              <option value="Cancelled">Dibatalkan</option>
             </select>
           </div>
 
@@ -116,27 +117,131 @@ export function BookingListView({
         </div>
       </div>
 
-      {/* Bookings Table matching video frame 08 */}
-      <div className="bg-white rounded-3xl border border-stone-200 shadow-xs overflow-hidden">
+      {/* Mobile Stacked Booking Cards (Zero Horizontal Scroll on HP) */}
+      <div className="md:hidden space-y-3">
+        {filtered.map((b) => {
+          const isLuarKota = b.rentalType.includes('Luar Kota');
+          const isPaid = b.paymentStatus === 'PAID';
+          const overdue = getOverdueInfo(b, lateFeePerDay);
+
+          return (
+            <div
+              key={b.id}
+              className="bg-white rounded-2xl border border-stone-200/80 shadow-xs p-4 space-y-3 text-xs"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="flex items-center flex-wrap gap-1.5">
+                    <span className="font-mono font-bold text-[#7A1C30]">{b.id}</span>
+                    <span className={`px-2 py-0.5 rounded-full text-[9.5px] font-bold ${
+                      isLuarKota ? 'bg-amber-100 text-amber-800' : 'bg-stone-100 text-stone-600'
+                    }`}>
+                      {isLuarKota ? 'Luar Kota' : 'Studio'}
+                    </span>
+                    <span className={`px-2 py-0.5 rounded-md text-[9.5px] font-bold ${
+                      isPaid ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'
+                    }`}>
+                      {b.paymentStatus}
+                    </span>
+                  </div>
+                  <p className="font-bold text-stone-900 text-sm mt-1 truncate">{b.customerName}</p>
+                  <p className="text-[11px] text-stone-500 truncate">
+                    <span className="font-mono font-semibold text-stone-700">{b.kebayaId}</span> &bull; {b.kebayaName}
+                  </p>
+                </div>
+                <div className="text-right flex-shrink-0">
+                  <p className="font-bold text-stone-900 tabular-nums">Rp{b.totalPrice.toLocaleString('id-ID')}</p>
+                  {b.remainingAmount > 0 && (
+                    <p className="text-[10px] font-semibold text-rose-600 tabular-nums">
+                      Sisa Rp{b.remainingAmount.toLocaleString('id-ID')}
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2 p-2.5 rounded-xl bg-stone-50 border border-stone-100 text-[11px]">
+                <div>
+                  <span className="text-stone-400 block text-[10px]">Ambil / Kirim</span>
+                  <strong className="text-stone-800">{b.pickupDate.split(' ')[0]}</strong>
+                </div>
+                <div>
+                  <span className="text-stone-400 block text-[10px]">Kembali</span>
+                  <strong className={overdue.isOverdue ? 'text-red-700' : 'text-stone-800'}>
+                    {b.returnDate.split(' ')[0]}
+                  </strong>
+                </div>
+              </div>
+
+              {overdue.isOverdue && (
+                <div className="flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-[11px] font-bold">
+                  <span className="inline-flex items-center gap-1">
+                    <AlertTriangle className="w-3.5 h-3.5" />
+                    Telat +{overdue.daysLate} hari
+                  </span>
+                  <span>Denda Rp{overdue.lateFee.toLocaleString('id-ID')}</span>
+                </div>
+              )}
+
+              <div className="flex items-center justify-between gap-2 pt-2 border-t border-stone-100">
+                {onUpdateStatus && (
+                  <StatusDropdown
+                    value={b.status}
+                    options={BOOKING_STATUS_OPTIONS}
+                    onChange={(nextStatus) => onUpdateStatus(b.id, nextStatus)}
+                    compact
+                    ariaLabel={`Ubah status ${b.id}`}
+                  />
+                )}
+                <div className="flex items-center gap-1.5">
+                  {!isPaid && (
+                    <button
+                      onClick={() => onMarkAsPaid(b.id)}
+                      className="px-2.5 py-1.5 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 text-[11px] font-semibold cursor-pointer"
+                    >
+                      Lunas
+                    </button>
+                  )}
+                  <button
+                    onClick={() => onOpenInvoice(b.id)}
+                    className="px-2.5 py-1.5 rounded-lg border border-stone-200 text-stone-700 text-[11px] font-medium cursor-pointer"
+                  >
+                    Invoice
+                  </button>
+                  <button
+                    onClick={() => onOpenBookingDetail(b)}
+                    className="px-2.5 py-1.5 rounded-lg bg-[#FAF0F3] text-[#7A1C30] text-[11px] font-bold cursor-pointer"
+                  >
+                    Detail
+                  </button>
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Desktop Bookings Table */}
+      <div className="hidden md:block bg-white rounded-3xl border border-stone-200 shadow-xs overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="bg-[#FAF6F7] text-stone-600 font-bold uppercase tracking-wider text-[10px] border-b border-rose-100">
               <tr>
-                <th className="py-4 px-4">BOOKING</th>
-                <th className="py-4 px-4">CUSTOMER</th>
-                <th className="py-4 px-3">KEBAYA</th>
-                <th className="py-4 px-3">SEWA</th>
-                <th className="py-4 px-3">KEMBALI</th>
-                <th className="py-4 px-3">TOTAL</th>
-                <th className="py-4 px-3">STATUS</th>
-                <th className="py-4 px-3">PEMBAYARAN</th>
-                <th className="py-4 px-4 text-right">AKSI</th>
+                <th className="py-4 px-4 text-left">BOOKING</th>
+                <th className="py-4 px-4 text-left">CUSTOMER</th>
+                <th className="py-4 px-3 text-left">KEBAYA</th>
+                <th className="py-4 px-3 text-left">SEWA</th>
+                <th className="py-4 px-3 text-left">KEMBALI</th>
+                <th className="py-4 px-3 text-right">TOTAL</th>
+                <th className="py-4 px-3 text-center">STATUS</th>
+                <th className="py-4 px-3 text-center">PEMBAYARAN</th>
+                <th className="py-4 px-4 text-center">AKSI</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-stone-100 text-stone-700">
               {filtered.map((b) => {
                 const isLuarKota = b.rentalType.includes('Luar Kota');
                 const isPaid = b.paymentStatus === 'PAID';
+                const overdue = getOverdueInfo(b, lateFeePerDay);
 
                 return (
                   <tr key={b.id} className="hover:bg-rose-50/40 transition-colors">
@@ -174,33 +279,52 @@ export function BookingListView({
 
                     {/* Kembali Date */}
                     <td className="py-3.5 px-3">
-                      <p className="font-medium text-stone-800">{b.returnDate.split(' ')[0]}</p>
-                      <span className="text-[10px] text-stone-400">Balik H+1</span>
+                      <p className={`font-medium ${overdue.isOverdue ? 'text-red-700 font-bold' : 'text-stone-800'}`}>
+                        {b.returnDate.split(' ')[0]}
+                      </p>
+                      {overdue.isOverdue ? (
+                        <span className="inline-flex items-center gap-1 mt-0.5 px-1.5 py-0.5 rounded-md bg-red-50 text-red-700 border border-red-200 text-[9.5px] font-bold">
+                          <AlertTriangle className="w-2.5 h-2.5" />
+                          Telat +{overdue.daysLate} hr (Rp{overdue.lateFee.toLocaleString('id-ID')})
+                        </span>
+                      ) : (
+                        <span className="text-[10px] text-stone-400">Balik H+1</span>
+                      )}
                     </td>
 
                     {/* Total Price */}
-                    <td className="py-3.5 px-3">
+                    <td className="py-3.5 px-3 text-right tabular-nums whitespace-nowrap">
                       <p className="font-bold text-stone-900">Rp{b.totalPrice.toLocaleString('id-ID')}</p>
                       {b.remainingAmount > 0 && (
                         <p className="text-[10px] text-rose-600">Sisa: Rp{b.remainingAmount.toLocaleString('id-ID')}</p>
                       )}
                     </td>
 
-                    {/* Status Badge */}
-                    <td className="py-3.5 px-3">
-                      <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider ${
-                        b.status === 'Completed'
-                          ? 'bg-stone-100 text-stone-700'
-                          : b.status === 'Rented'
-                          ? 'bg-amber-100 text-amber-800'
-                          : 'bg-purple-100 text-purple-800'
-                      }`}>
-                        {b.status}
-                      </span>
+                    {/* Interactive Status Dropdown */}
+                    <td className="py-3.5 px-3 text-center">
+                      {onUpdateStatus ? (
+                        <StatusDropdown
+                          value={b.status}
+                          options={BOOKING_STATUS_OPTIONS}
+                          onChange={(nextStatus) => onUpdateStatus(b.id, nextStatus)}
+                          compact
+                          ariaLabel={`Ubah status ${b.id}`}
+                        />
+                      ) : (
+                        <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider ${
+                          b.status === 'Completed'
+                            ? 'bg-emerald-50 text-emerald-800'
+                            : b.status === 'Rented'
+                            ? 'bg-purple-50 text-purple-800'
+                            : 'bg-rose-50 text-[#7A1C30]'
+                        }`}>
+                          {b.status}
+                        </span>
+                      )}
                     </td>
 
                     {/* Payment Badge */}
-                    <td className="py-3.5 px-3">
+                    <td className="py-3.5 px-3 text-center">
                       <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold ${
                         isPaid ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'
                       }`}>
@@ -208,13 +332,13 @@ export function BookingListView({
                       </span>
                     </td>
 
-                    {/* Actions Column matching video */}
-                    <td className="py-3.5 px-4 text-right">
-                      <div className="flex items-center justify-end gap-1.5">
+                    {/* Actions Column */}
+                    <td className="py-3.5 px-4 text-center">
+                      <div className="flex items-center justify-center gap-1.5">
                         {!isPaid && (
                           <button
                             onClick={() => onMarkAsPaid(b.id)}
-                            className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold transition-colors flex items-center gap-1 shadow-2xs"
+                            className="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-[11px] font-semibold transition-colors flex items-center gap-1 cursor-pointer"
                             title="Tandai Sisa Pembayaran Lunas"
                           >
                             <CheckCircle2 className="w-3 h-3" />

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Search, Calendar, Filter, Sparkles, ChevronRight, Check, Eye } from 'lucide-react';
+import { Search, Calendar, Eye } from 'lucide-react';
 import { CATEGORIES, SIZES } from '../../data/kebayaData';
 
 export function CatalogView({ kebayas, bookings = [], onSelectKebaya }) {

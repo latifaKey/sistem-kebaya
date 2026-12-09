@@ -2,26 +2,32 @@ import React, { useState } from 'react';
 import {
   Search,
   Shirt,
-  CheckCircle,
-  Clock,
-  Sparkles,
   CalendarDays,
   TrendingUp,
-  AlertCircle,
-  DollarSign,
-  ChevronRight,
-  Calendar
+  DollarSign
 } from 'lucide-react';
+import { RentalCalendarWidget } from './RentalCalendarWidget';
 
 export function DashboardView({
   kebayas,
   bookings,
+  expenses = [],
   notifications,
+  lateFeePerDay,
   onNavigateToBookings,
+  onNavigateToCalendar,
   onOpenBookingDetail,
+  onUpdateStatus,
   onOpenInvoice
 }) {
   const [searchTerm, setSearchTerm] = useState('');
+
+  const [currentPeriodLabel] = useState(() =>
+    new Intl.DateTimeFormat('id-ID', {
+      month: 'long',
+      year: 'numeric'
+    }).format(new Date())
+  );
 
   // Compute metrics
   const totalKebaya = kebayas.length;
@@ -32,48 +38,26 @@ export function DashboardView({
   
   const totalPendapatan = bookings.reduce((sum, b) => sum + (b.paidAmount || 0), 0);
   const totalPiutang = bookings.reduce((sum, b) => sum + (b.remainingAmount || 0), 0);
-  const pengeluaranBulanIni = 525000;
+  const pengeluaranBulanIni = expenses.reduce((sum, e) => sum + (e.amount || 0), 0);
+  const labaBersih = totalPendapatan - pengeluaranBulanIni;
+  const bookingAktif = bookings.filter((b) => b.status === 'Reserved' || b.status === 'Rented').length;
 
-  // Authentic Bywazu Calendar Events for November 2026
-  const calendarDays = [
-    { day: 1, events: [{ text: 'BWZ-01 balik LK', type: 'return' }, { text: 'BWZ-04 main DK', type: 'event' }] },
-    { day: 2, events: [{ text: 'BWZ-07 balik LK', type: 'return' }] },
-    { day: 3, events: [{ text: 'BWZ-012 ambil', type: 'pickup' }] },
-    { day: 4, events: [{ text: 'BWZ-010 main LK', type: 'event' }] },
-    { day: 5, events: [{ text: 'BWZ-017 kembali', type: 'return' }] },
-    { day: 6, events: [{ text: 'BWZ-001 main DK', type: 'event' }] },
-    { day: 7, events: [{ text: 'BWZ-007 ambil', type: 'pickup' }] },
-    { day: 8, events: [{ text: 'BWZ-001 ambil', type: 'pickup' }] },
-    { day: 9, events: [{ text: 'BWZ-004 ambil', type: 'pickup' }, { text: 'BWZ-002 kembali', type: 'return' }] },
-    { day: 10, events: [{ text: 'BWZ-001 kembali', type: 'return' }, { text: 'BWZ-004 kembali', type: 'return' }] },
-    { day: 11, events: [{ text: 'BWZ-001 main DK', type: 'event' }, { text: 'BWZ-004 main DK', type: 'event' }] },
-    { day: 12, events: [{ text: 'BWZ-033 ambil', type: 'pickup' }] },
-    { day: 13, events: [{ text: 'BWZ-012 main LK', type: 'event' }] },
-    { day: 14, events: [{ text: 'BWZ-033 kembali', type: 'return' }] },
-    { day: 15, events: [] },
-    { day: 16, events: [] },
-    { day: 17, events: [] },
-    { day: 18, events: [{ text: 'BWZ-040 kirim LK', type: 'pickup' }] },
-    { day: 19, events: [] },
-    { day: 20, events: [] },
-    { day: 21, events: [] },
-    { day: 22, events: [] },
-    { day: 23, events: [{ text: 'BWZ-03 laundry', type: 'event' }] },
-    { day: 24, events: [{ text: 'BWZ-02 laundry', type: 'event' }] },
-    { day: 25, events: [] },
-    { day: 26, events: [] },
-    { day: 27, events: [] },
-    { day: 28, events: [{ text: 'BWZ-11 ambil', type: 'pickup' }] },
-    { day: 29, events: [] },
-    { day: 30, events: [{ text: 'BWZ-11 kembali', type: 'return' }] },
-  ];
+  // Filter bookings if dashboard search input has text
+  const filteredBookings = searchTerm.trim()
+    ? bookings.filter((b) => {
+        const q = searchTerm.trim().toLowerCase();
+        return `${b.customerName || ''} ${b.id || ''} ${b.kebayaId || ''} ${b.kebayaName || ''}`
+          .toLowerCase()
+          .includes(q);
+      })
+    : bookings;
 
   return (
-    <div className="p-6 sm:p-8 space-y-6">
+    <div className="p-4 sm:p-8 space-y-5 sm:space-y-6">
       
       {/* Top Search Bar */}
-      <div className="flex items-center justify-between gap-4">
-        <div className="relative flex-1 max-w-lg">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-4">
+        <div className="relative flex-1 sm:max-w-lg">
           <Search className="w-4 h-4 text-stone-400 absolute left-4 top-1/2 -translate-y-1/2" />
           <input
             type="text"
@@ -84,92 +68,85 @@ export function DashboardView({
           />
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center justify-end gap-3">
           <span className="text-xs font-semibold text-stone-500">
-            Periode: <strong className="text-stone-800">November 2026</strong>
+            Periode: <strong className="text-stone-800">{currentPeriodLabel}</strong>
           </span>
         </div>
       </div>
 
-      {/* 8 KPI Cards Grid directly matching Gambar Sebelumnya */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      {/* Minimalist 4-Column Summary Strip (all 8 metrics in 1 compact row) */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
         
-        {/* Card 1: Total Kebaya */}
-        <div className="bg-white p-5 rounded-2xl border border-stone-200 shadow-xs">
-          <div className="w-8 h-8 rounded-xl bg-rose-50 text-[#7A1C30] flex items-center justify-center mb-3">
-            <Shirt className="w-4 h-4" />
+        {/* 1. Koleksi & Ketersediaan */}
+        <div className="bg-white px-4 py-3.5 rounded-2xl border border-stone-200/80 shadow-2xs flex flex-col justify-between gap-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-semibold text-stone-500">Koleksi Kebaya</span>
+            <span className="w-7 h-7 rounded-lg bg-rose-50 text-[#7A1C30] flex items-center justify-center">
+              <Shirt className="w-3.5 h-3.5" />
+            </span>
           </div>
-          <p className="font-serif text-3xl font-bold text-stone-900">{totalKebaya}</p>
-          <p className="text-xs text-stone-500 font-medium mt-1">Total Kebaya</p>
+          <p className="font-serif text-2xl font-bold text-stone-900 leading-none tabular-nums">
+            {totalKebaya} <span className="font-sans text-xs font-medium text-stone-400">unit</span>
+          </p>
+          <div className="flex items-center flex-wrap gap-x-2.5 gap-y-1 text-[10.5px] font-semibold pt-2 border-t border-stone-100">
+            <span className="text-emerald-700">{tersedia} Ready</span>
+            <span className="text-stone-300">&bull;</span>
+            <span className="text-purple-700">{sedangDisewa} Disewa</span>
+            <span className="text-stone-300">&bull;</span>
+            <span className="text-amber-700">{maintenance} Maint.</span>
+          </div>
         </div>
 
-        {/* Card 2: Tersedia */}
-        <div className="bg-white p-5 rounded-2xl border border-stone-200 shadow-xs">
-          <div className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center mb-3">
-            <CheckCircle className="w-4 h-4" />
+        {/* 2. Booking Bulan Ini */}
+        <div className="bg-white px-4 py-3.5 rounded-2xl border border-stone-200/80 shadow-2xs flex flex-col justify-between gap-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-semibold text-stone-500">Total Booking</span>
+            <span className="w-7 h-7 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
+              <CalendarDays className="w-3.5 h-3.5" />
+            </span>
           </div>
-          <p className="font-serif text-3xl font-bold text-stone-900">{tersedia}</p>
-          <p className="text-xs text-stone-500 font-medium mt-1">Tersedia</p>
+          <p className="font-serif text-2xl font-bold text-stone-900 leading-none tabular-nums">
+            {bookingBulanIni} <span className="font-sans text-xs font-medium text-stone-400">order</span>
+          </p>
+          <div className="flex items-center justify-between text-[10.5px] font-semibold pt-2 border-t border-stone-100">
+            <span className="text-stone-500">Jadwal aktif</span>
+            <span className="text-[#7A1C30]">{bookingAktif} berjalan</span>
+          </div>
         </div>
 
-        {/* Card 3: Sedang Disewa */}
-        <div className="bg-white p-5 rounded-2xl border border-stone-200 shadow-xs">
-          <div className="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center mb-3">
-            <Clock className="w-4 h-4" />
+        {/* 3. Pendapatan & Piutang */}
+        <div className="bg-white px-4 py-3.5 rounded-2xl border border-stone-200/80 shadow-2xs flex flex-col justify-between gap-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-semibold text-stone-500">Pendapatan Masuk</span>
+            <span className="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center">
+              <TrendingUp className="w-3.5 h-3.5" />
+            </span>
           </div>
-          <p className="font-serif text-3xl font-bold text-stone-900">{sedangDisewa || 1}</p>
-          <p className="text-xs text-stone-500 font-medium mt-1">Sedang Disewa</p>
-        </div>
-
-        {/* Card 4: Maintenance */}
-        <div className="bg-white p-5 rounded-2xl border border-stone-200 shadow-xs">
-          <div className="w-8 h-8 rounded-xl bg-stone-100 text-stone-600 flex items-center justify-center mb-3">
-            <Sparkles className="w-4 h-4" />
-          </div>
-          <p className="font-serif text-3xl font-bold text-stone-900">{maintenance || 1}</p>
-          <p className="text-xs text-stone-500 font-medium mt-1">Maintenance</p>
-        </div>
-
-        {/* Card 5: Booking Bulan Ini */}
-        <div className="bg-white p-5 rounded-2xl border border-stone-200 shadow-xs">
-          <div className="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center mb-3">
-            <CalendarDays className="w-4 h-4" />
-          </div>
-          <p className="font-serif text-3xl font-bold text-stone-900">{bookingBulanIni}</p>
-          <p className="text-xs text-stone-500 font-medium mt-1">Booking Bulan Ini</p>
-        </div>
-
-        {/* Card 6: Pendapatan Bulan Ini */}
-        <div className="bg-white p-5 rounded-2xl border border-stone-200 shadow-xs">
-          <div className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center mb-3">
-            <TrendingUp className="w-4 h-4" />
-          </div>
-          <p className="font-serif text-2xl sm:text-3xl font-bold text-emerald-800">
+          <p className="font-serif text-2xl font-bold text-emerald-700 leading-none tabular-nums">
             Rp{totalPendapatan.toLocaleString('id-ID')}
           </p>
-          <p className="text-xs text-stone-500 font-medium mt-1">Pendapatan Bulan Ini</p>
+          <div className="flex items-center justify-between text-[10.5px] font-semibold pt-2 border-t border-stone-100">
+            <span className="text-stone-500">Piutang belum lunas</span>
+            <span className="text-[#7A1C30] tabular-nums">Rp{totalPiutang.toLocaleString('id-ID')}</span>
+          </div>
         </div>
 
-        {/* Card 7: Total Piutang */}
-        <div className="bg-white p-5 rounded-2xl border border-stone-200 shadow-xs">
-          <div className="w-8 h-8 rounded-xl bg-rose-50 text-rose-700 flex items-center justify-center mb-3">
-            <AlertCircle className="w-4 h-4" />
+        {/* 4. Pengeluaran & Laba Bersih */}
+        <div className="bg-white px-4 py-3.5 rounded-2xl border border-stone-200/80 shadow-2xs flex flex-col justify-between gap-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-semibold text-stone-500">Pengeluaran Studio</span>
+            <span className="w-7 h-7 rounded-lg bg-stone-100 text-stone-600 flex items-center justify-center">
+              <DollarSign className="w-3.5 h-3.5" />
+            </span>
           </div>
-          <p className="font-serif text-2xl sm:text-3xl font-bold text-[#7A1C30]">
-            Rp{totalPiutang.toLocaleString('id-ID')}
-          </p>
-          <p className="text-xs text-stone-500 font-medium mt-1">Total Piutang Belum Lunas</p>
-        </div>
-
-        {/* Card 8: Pengeluaran Bulan Ini */}
-        <div className="bg-white p-5 rounded-2xl border border-stone-200 shadow-xs">
-          <div className="w-8 h-8 rounded-xl bg-stone-100 text-stone-600 flex items-center justify-center mb-3">
-            <DollarSign className="w-4 h-4" />
-          </div>
-          <p className="font-serif text-2xl sm:text-3xl font-bold text-stone-700">
+          <p className="font-serif text-2xl font-bold text-stone-800 leading-none tabular-nums">
             Rp{pengeluaranBulanIni.toLocaleString('id-ID')}
           </p>
-          <p className="text-xs text-stone-500 font-medium mt-1">Pengeluaran Laundry & Operasional</p>
+          <div className="flex items-center justify-between text-[10.5px] font-semibold pt-2 border-t border-stone-100">
+            <span className="text-stone-500">Laba bersih</span>
+            <span className="text-emerald-700 tabular-nums">Rp{labaBersih.toLocaleString('id-ID')}</span>
+          </div>
         </div>
 
       </div>
@@ -177,68 +154,16 @@ export function DashboardView({
       {/* Main Row: Rental Calendar & Notification Center */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         
-        {/* Left: Kalender Rental - November 2026 */}
-        <div className="lg:col-span-8 bg-white p-6 rounded-3xl border border-stone-200 shadow-xs">
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <h3 className="font-serif font-bold text-xl text-stone-900">
-                Kalender Rental &mdash; November 2026
-              </h3>
-              <p className="text-xs text-stone-500">
-                Jadwal ambil, kembali, dan jadwal pemakaian kebaya
-              </p>
-            </div>
-
-            <button
-              onClick={onNavigateToBookings}
-              className="text-xs font-semibold text-[#7A1C30] hover:underline flex items-center gap-1"
-            >
-              <span>Lihat semua data booking</span>
-              <ChevronRight className="w-3.5 h-3.5" />
-            </button>
-          </div>
-
-          {/* Calendar Grid */}
-          <div className="grid grid-cols-7 gap-2">
-            {['M', 'S', 'S', 'R', 'K', 'J', 'S'].map((day, idx) => (
-              <div key={idx} className="text-center text-xs font-bold text-stone-400 py-1 uppercase">
-                {day}
-              </div>
-            ))}
-
-            {calendarDays.map((item) => (
-              <div
-                key={item.day}
-                className={`min-h-[72px] p-1.5 rounded-xl border transition-all ${
-                  item.events.length > 0
-                    ? 'border-[#EAD2D8] bg-[#FFFBFB]'
-                    : 'border-stone-100 bg-stone-50/50'
-                }`}
-              >
-                <span className="text-[11px] font-bold text-stone-700 block mb-1">
-                  {item.day}
-                </span>
-
-                <div className="space-y-1">
-                  {item.events.map((ev, eIdx) => {
-                    let evColor = "bg-rose-100 text-[#7A1C30]";
-                    if (ev.type === 'return') evColor = "bg-amber-100 text-amber-800";
-                    if (ev.type === 'pickup') evColor = "bg-emerald-100 text-emerald-800";
-
-                    return (
-                      <div
-                        key={eIdx}
-                        className={`text-[9px] font-semibold px-1 py-0.5 rounded-sm truncate ${evColor}`}
-                        title={ev.text}
-                      >
-                        {ev.text}
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            ))}
-          </div>
+        {/* Left: Interactive Kalender Rental synced with live bookings */}
+        <div className="lg:col-span-8">
+          <RentalCalendarWidget
+            bookings={filteredBookings}
+            lateFeePerDay={lateFeePerDay}
+            onOpenBookingDetail={onOpenBookingDetail}
+            onUpdateStatus={onUpdateStatus}
+            onNavigateToFullCalendar={onNavigateToCalendar || onNavigateToBookings}
+            compact
+          />
         </div>
 
         {/* Right: Notifikasi Terbaru panel */}

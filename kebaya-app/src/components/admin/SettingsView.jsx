@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
   Globe,
   MapPin,
@@ -16,15 +16,30 @@ import { STUDIO_CONFIG } from '../../data/financialData';
 
 export function SettingsView({ studioConfig, onSaveConfig, onResetConfig }) {
   const [activeTab, setActiveTab] = useState('brand');
-  const [form, setForm] = useState(studioConfig);
+  const normalizeConfig = (cfg) => {
+    const baseFacilities = Array.isArray(cfg?.facilities)
+      ? cfg.facilities
+      : STUDIO_CONFIG.facilities.map((item) => ({
+          ...item,
+          enabled: cfg?.policies?.[item.id] ?? item.enabled
+        }));
+    return { ...cfg, facilities: baseFacilities };
+  };
+
+  const [form, setForm] = useState(() => normalizeConfig(studioConfig));
+  const [prevConfigRef, setPrevConfigRef] = useState(studioConfig);
   const [newTerm, setNewTerm] = useState('');
+  const [newFacilityTitle, setNewFacilityTitle] = useState('');
+  const [newFacilityDesc, setNewFacilityDesc] = useState('');
+  const [editingFacilityId, setEditingFacilityId] = useState(null);
   const [savedBanner, setSavedBanner] = useState(false);
 
-  useEffect(() => {
-    setForm(studioConfig);
-  }, [studioConfig]);
+  if (prevConfigRef !== studioConfig) {
+    setPrevConfigRef(studioConfig);
+    setForm(normalizeConfig(studioConfig));
+  }
 
-  const hasChanges = JSON.stringify(form) !== JSON.stringify(studioConfig);
+  const hasChanges = JSON.stringify(form) !== JSON.stringify(normalizeConfig(studioConfig));
 
   const tabs = [
     { id: 'brand', label: 'Identitas & Tampilan Web', icon: Globe },
@@ -38,14 +53,53 @@ export function SettingsView({ studioConfig, onSaveConfig, onResetConfig }) {
     setForm(prev => ({ ...prev, [key]: value }));
   };
 
-  const handlePolicyToggle = (policyKey) => {
+  const handleToggleFacility = (facilityId) => {
+    setForm(prev => {
+      const updatedFacilities = (prev.facilities || []).map(f =>
+        f.id === facilityId ? { ...f, enabled: !f.enabled } : f
+      );
+      const updatedPolicies = { ...(prev.policies || {}) };
+      const toggled = updatedFacilities.find(f => f.id === facilityId);
+      if (toggled && Object.prototype.hasOwnProperty.call(updatedPolicies, facilityId)) {
+        updatedPolicies[facilityId] = toggled.enabled;
+      }
+      return { ...prev, facilities: updatedFacilities, policies: updatedPolicies };
+    });
+  };
+
+  const handleUpdateFacility = (facilityId, field, value) => {
     setForm(prev => ({
       ...prev,
-      policies: {
-        ...(prev.policies || {}),
-        [policyKey]: !prev.policies?.[policyKey]
-      }
+      facilities: (prev.facilities || []).map(f =>
+        f.id === facilityId ? { ...f, [field]: value } : f
+      )
     }));
+  };
+
+  const handleAddFacility = () => {
+    const title = newFacilityTitle.trim();
+    if (!title) return;
+    const desc = newFacilityDesc.trim() || 'Fasilitas layanan tambahan untuk pelanggan studio.';
+    const created = {
+      id: `fac-${Date.now()}`,
+      title,
+      desc,
+      enabled: true
+    };
+    setForm(prev => ({
+      ...prev,
+      facilities: [...(prev.facilities || []), created]
+    }));
+    setNewFacilityTitle('');
+    setNewFacilityDesc('');
+  };
+
+  const handleRemoveFacility = (facilityId) => {
+    setForm(prev => ({
+      ...prev,
+      facilities: (prev.facilities || []).filter(f => f.id !== facilityId)
+    }));
+    if (editingFacilityId === facilityId) setEditingFacilityId(null);
   };
 
   const handleTermChange = (index, value) => {
@@ -84,28 +138,7 @@ export function SettingsView({ studioConfig, onSaveConfig, onResetConfig }) {
     setTimeout(() => setSavedBanner(false), 3000);
   };
 
-  const policyItems = [
-    {
-      key: 'freeResize',
-      title: 'Fasilitas Free Resize',
-      desc: 'Penyesuaian ukuran kebaya gratis sesuai bentuk tubuh pelanggan saat fitting.'
-    },
-    {
-      key: 'freeLaundry',
-      title: 'Fasilitas Free Laundry',
-      desc: 'Pelanggan tidak perlu mencuci kebaya setelah dipakai (terima bersih).'
-    },
-    {
-      key: 'outOfTownShipping',
-      title: 'Pengiriman Luar Kota',
-      desc: 'Aktifkan opsi pengiriman Paxel / JNE YES untuk area luar kota.'
-    },
-    {
-      key: 'requireKtp',
-      title: 'Wajib Jaminan e-KTP Asli',
-      desc: 'Pelanggan wajib melampirkan foto e-KTP sebagai jaminan sewa.'
-    }
-  ];
+  const facilitiesList = form.facilities || [];
 
   return (
     <div className="p-4 sm:p-8 space-y-6 w-full">
@@ -184,7 +217,7 @@ export function SettingsView({ studioConfig, onSaveConfig, onResetConfig }) {
                     type="text"
                     value={form.name || ''}
                     onChange={(e) => handleField('name', e.target.value)}
-                    placeholder="Contoh: Bywazu Attire"
+                    placeholder="Contoh: FlashKeyBaya"
                     className="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 focus:border-[#7A1C30] outline-hidden"
                   />
                 </div>
@@ -312,7 +345,7 @@ export function SettingsView({ studioConfig, onSaveConfig, onResetConfig }) {
                     type="text"
                     value={form.instagram || ''}
                     onChange={(e) => handleField('instagram', e.target.value)}
-                    placeholder="@bywazu.attire"
+                    placeholder="@flashkeybaya"
                     className="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 focus:border-[#7A1C30] outline-hidden"
                   />
                 </div>
@@ -322,7 +355,7 @@ export function SettingsView({ studioConfig, onSaveConfig, onResetConfig }) {
                     type="url"
                     value={form.instagramUrl || ''}
                     onChange={(e) => handleField('instagramUrl', e.target.value)}
-                    placeholder="https://www.instagram.com/bywazu.attire"
+                    placeholder="https://www.instagram.com/flashkeybaya"
                     className="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 focus:border-[#7A1C30] outline-hidden"
                   />
                 </div>
@@ -373,16 +406,95 @@ export function SettingsView({ studioConfig, onSaveConfig, onResetConfig }) {
                 </p>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div>
-                  <label className="font-semibold text-stone-700 block mb-1.5">DP Keep Default (Rp)</label>
-                  <input
-                    type="number"
-                    value={form.downPaymentDefault || 0}
-                    onChange={(e) => handleField('downPaymentDefault', Number(e.target.value))}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 focus:border-[#7A1C30] outline-hidden font-mono"
-                  />
+              {/* Aturan DP Keep (Pilih Persentase % atau Nominal Tetap Rp) */}
+              <div className="p-4 rounded-2xl border border-stone-200/80 bg-stone-50/70 space-y-3">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div>
+                    <label className="font-bold text-stone-800 block text-xs">
+                      Skema Uang Muka (DP Keep)
+                    </label>
+                    <p className="text-[11px] text-stone-500">
+                      Pilih apakah DP dihitung berdasarkan persentase harga (misal 50%) atau nominal tetap (Rp).
+                    </p>
+                  </div>
+                  <div className="inline-flex rounded-xl border border-stone-200 bg-white p-0.5 self-start sm:self-auto">
+                    <button
+                      type="button"
+                      onClick={() => handleField('dpType', 'percent')}
+                      className={`px-3 py-1.5 rounded-lg text-[11px] font-bold transition-colors cursor-pointer ${
+                        (form.dpType || 'percent') === 'percent'
+                          ? 'bg-[#7A1C30] text-white'
+                          : 'text-stone-600 hover:text-[#7A1C30]'
+                      }`}
+                    >
+                      Persentase (%)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleField('dpType', 'fixed')}
+                      className={`px-3 py-1.5 rounded-lg text-[11px] font-bold transition-colors cursor-pointer ${
+                        form.dpType === 'fixed'
+                          ? 'bg-[#7A1C30] text-white'
+                          : 'text-stone-600 hover:text-[#7A1C30]'
+                      }`}
+                    >
+                      Nominal Tetap (Rp)
+                    </button>
+                  </div>
                 </div>
+
+                {(form.dpType || 'percent') === 'percent' ? (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
+                    <div>
+                      <label className="font-semibold text-stone-700 block mb-1">Persentase DP (% dari Total)</label>
+                      <div className="relative">
+                        <input
+                          type="number"
+                          min={5}
+                          max={100}
+                          step={5}
+                          value={form.dpPercent ?? 50}
+                          onChange={(e) => handleField('dpPercent', Math.min(100, Math.max(5, Number(e.target.value) || 50)))}
+                          className="w-full px-3.5 py-2 rounded-xl border border-stone-200 bg-white focus:border-[#7A1C30] outline-hidden font-mono"
+                        />
+                        <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-stone-400 font-bold">%</span>
+                      </div>
+                    </div>
+                    <div className="p-2.5 rounded-xl bg-white border border-stone-200/80 text-[11px] text-stone-600">
+                      <span className="font-semibold text-[#7A1C30] block">Simulasi di Form Booking:</span>
+                      Harga sewa Rp390.000 &rarr; DP{' '}
+                      <strong className="text-stone-900">
+                        Rp{Math.round(390000 * ((form.dpPercent ?? 50) / 100)).toLocaleString('id-ID')}
+                      </strong>{' '}
+                      ({form.dpPercent ?? 50}%)
+                    </div>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
+                    <div>
+                      <label className="font-semibold text-stone-700 block mb-1">Nominal DP Tetap (Rp)</label>
+                      <input
+                        type="number"
+                        min={0}
+                        step={10000}
+                        value={form.downPaymentDefault ?? 150000}
+                        onChange={(e) => handleField('downPaymentDefault', Math.max(0, Number(e.target.value) || 0))}
+                        className="w-full px-3.5 py-2 rounded-xl border border-stone-200 bg-white focus:border-[#7A1C30] outline-hidden font-mono"
+                      />
+                    </div>
+                    <div className="p-2.5 rounded-xl bg-white border border-stone-200/80 text-[11px] text-stone-600">
+                      <span className="font-semibold text-[#7A1C30] block">Simulasi di Form Booking:</span>
+                      Semua kebaya dikenakan DP tetap{' '}
+                      <strong className="text-stone-900">
+                        Rp{(form.downPaymentDefault ?? 150000).toLocaleString('id-ID')}
+                      </strong>{' '}
+                      untuk kunci tanggal
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
                   <label className="font-semibold text-stone-700 block mb-1.5">Durasi Sewa Standar (Hari)</label>
                   <input
@@ -403,42 +515,166 @@ export function SettingsView({ studioConfig, onSaveConfig, onResetConfig }) {
                     className="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 focus:border-[#7A1C30] outline-hidden font-mono"
                   />
                 </div>
+                <div>
+                  <label className="font-semibold text-stone-700 block mb-1.5">Denda Terlambat (Rp / hari)</label>
+                  <input
+                    type="number"
+                    min={0}
+                    step={5000}
+                    value={form.lateFeePerDay ?? 50000}
+                    onChange={(e) => handleField('lateFeePerDay', Math.max(0, Number(e.target.value) || 0))}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 focus:border-[#7A1C30] outline-hidden font-mono"
+                  />
+                  <p className="text-[10px] text-stone-400 mt-1">
+                    Dipakai otomatis di Kalender, Data Booking &amp; Detail Booking
+                  </p>
+                </div>
               </div>
 
-              <div className="pt-4 border-t border-stone-100 space-y-3">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[#7A1C30] block">
-                  Fasilitas &amp; Kebijakan Aktif
-                </span>
+              <div className="pt-4 border-t border-stone-100 space-y-4">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#7A1C30] block">
+                      Fasilitas &amp; Kebijakan Aktif ({facilitiesList.filter(f => f.enabled).length}/{facilitiesList.length})
+                    </span>
+                    <p className="text-[11px] text-stone-500 mt-0.5">
+                      Owner dapat menambah, mengedit, mengaktifkan/nonaktifkan, atau menghapus fasilitas layanan studio secara bebas.
+                    </p>
+                  </div>
+                </div>
+
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  {policyItems.map((item) => {
-                    const checked = Boolean(form.policies?.[item.key]);
+                  {facilitiesList.map((item) => {
+                    const checked = Boolean(item.enabled);
+                    const isEditing = editingFacilityId === item.id;
+
                     return (
                       <div
-                        key={item.key}
-                        onClick={() => handlePolicyToggle(item.key)}
-                        className="p-4 rounded-2xl border border-stone-200/80 bg-stone-50 flex items-start justify-between gap-3 cursor-pointer hover:border-[#7A1C30]/40 transition-colors"
+                        key={item.id}
+                        className={`p-4 rounded-2xl border transition-colors ${
+                          checked
+                            ? 'border-stone-200/80 bg-stone-50 hover:border-[#7A1C30]/40'
+                            : 'border-stone-200/60 bg-stone-50/40 opacity-75'
+                        }`}
                       >
-                        <div className="space-y-0.5">
-                          <p className="font-semibold text-stone-800 text-xs">{item.title}</p>
-                          <p className="text-[11px] text-stone-500 leading-relaxed">{item.desc}</p>
-                        </div>
-                        <button
-                          type="button"
-                          role="switch"
-                          aria-checked={checked}
-                          className={`w-10 h-6 rounded-full transition-colors flex-shrink-0 p-0.5 cursor-pointer ${
-                            checked ? 'bg-[#7A1C30]' : 'bg-stone-300'
-                          }`}
-                        >
-                          <span
-                            className={`block w-5 h-5 rounded-full bg-white shadow-xs transition-transform ${
-                              checked ? 'translate-x-4' : 'translate-x-0'
-                            }`}
-                          />
-                        </button>
+                        {isEditing ? (
+                          <div className="space-y-2">
+                            <input
+                              type="text"
+                              value={item.title}
+                              onChange={(e) => handleUpdateFacility(item.id, 'title', e.target.value)}
+                              placeholder="Nama fasilitas..."
+                              className="w-full px-3 py-1.5 rounded-xl border border-stone-200 bg-white text-xs font-semibold outline-hidden focus:border-[#7A1C30]"
+                            />
+                            <textarea
+                              rows={2}
+                              value={item.desc}
+                              onChange={(e) => handleUpdateFacility(item.id, 'desc', e.target.value)}
+                              placeholder="Deskripsi singkat fasilitas..."
+                              className="w-full px-3 py-1.5 rounded-xl border border-stone-200 bg-white text-[11px] outline-hidden focus:border-[#7A1C30]"
+                            />
+                            <div className="flex justify-end">
+                              <button
+                                type="button"
+                                onClick={() => setEditingFacilityId(null)}
+                                className="px-3 py-1 rounded-lg bg-[#FAF0F3] text-[#7A1C30] border border-[#E5C3CE] text-[11px] font-bold cursor-pointer"
+                              >
+                                Selesai Edit
+                              </button>
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="flex items-start justify-between gap-3">
+                            <div
+                              onClick={() => handleToggleFacility(item.id)}
+                              className="space-y-0.5 flex-1 min-w-0 cursor-pointer"
+                            >
+                              <p className="font-semibold text-stone-800 text-xs">{item.title}</p>
+                              <p className="text-[11px] text-stone-500 leading-relaxed">{item.desc}</p>
+                            </div>
+
+                            <div className="flex items-center gap-1.5 flex-shrink-0">
+                              <button
+                                type="button"
+                                onClick={() => handleToggleFacility(item.id)}
+                                role="switch"
+                                aria-checked={checked}
+                                title={checked ? 'Nonaktifkan fasilitas' : 'Aktifkan fasilitas'}
+                                className={`w-10 h-6 rounded-full transition-colors p-0.5 cursor-pointer ${
+                                  checked ? 'bg-[#7A1C30]' : 'bg-stone-300'
+                                }`}
+                              >
+                                <span
+                                  className={`block w-5 h-5 rounded-full bg-white shadow-xs transition-transform ${
+                                    checked ? 'translate-x-4' : 'translate-x-0'
+                                  }`}
+                                />
+                              </button>
+                            </div>
+                          </div>
+                        )}
+
+                        {!isEditing && (
+                          <div className="flex items-center justify-end gap-3 mt-2.5 pt-2 border-t border-stone-200/60">
+                            <button
+                              type="button"
+                              onClick={() => setEditingFacilityId(item.id)}
+                              className="text-[11px] font-semibold text-stone-500 hover:text-[#7A1C30] cursor-pointer"
+                            >
+                              Edit
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveFacility(item.id)}
+                              className="inline-flex items-center gap-1 text-[11px] font-semibold text-stone-400 hover:text-rose-600 cursor-pointer"
+                              title="Hapus fasilitas"
+                            >
+                              <Trash2 className="w-3 h-3" />
+                              <span>Hapus</span>
+                            </button>
+                          </div>
+                        )}
                       </div>
                     );
                   })}
+                </div>
+
+                {/* Add New Custom Facility Box */}
+                <div className="p-4 rounded-2xl border border-dashed border-[#DEC7CE] bg-[#FAF6F7]/70 space-y-3">
+                  <span className="text-[11px] font-bold text-[#7A1C30] block">
+                    + Tambah Fasilitas / Kebijakan Baru
+                  </span>
+                  <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+                    <input
+                      type="text"
+                      value={newFacilityTitle}
+                      onChange={(e) => setNewFacilityTitle(e.target.value)}
+                      placeholder="Nama fasilitas (misal: Free Selendang & Bros)"
+                      className="sm:col-span-4 px-3 py-2 rounded-xl border border-stone-200 bg-white text-xs outline-hidden focus:border-[#7A1C30]"
+                    />
+                    <input
+                      type="text"
+                      value={newFacilityDesc}
+                      onChange={(e) => setNewFacilityDesc(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          handleAddFacility();
+                        }
+                      }}
+                      placeholder="Deskripsi singkat untuk pelanggan..."
+                      className="sm:col-span-6 px-3 py-2 rounded-xl border border-stone-200 bg-white text-xs outline-hidden focus:border-[#7A1C30]"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleAddFacility}
+                      disabled={!newFacilityTitle.trim()}
+                      className="sm:col-span-2 px-3 py-2 rounded-xl bg-[#FAF0F3] hover:bg-[#F3DCE3] text-[#7A1C30] border border-[#E5C3CE] disabled:opacity-45 font-bold text-xs inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>Tambah</span>
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>
@@ -546,7 +782,7 @@ export function SettingsView({ studioConfig, onSaveConfig, onResetConfig }) {
                     type="text"
                     value={form.bankHolder || ''}
                     onChange={(e) => handleField('bankHolder', e.target.value)}
-                    placeholder="Bywazu Attire Studio"
+                    placeholder="FlashKeyBaya Studio"
                     className="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 focus:border-[#7A1C30] outline-hidden"
                   />
                 </div>

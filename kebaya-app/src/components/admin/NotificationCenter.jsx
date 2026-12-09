@@ -1,5 +1,5 @@
 import React from 'react';
-import { Bell, AlertCircle, CheckCircle2, ChevronRight } from 'lucide-react';
+import { Bell } from 'lucide-react';
 
 export function NotificationCenter({ notifications, onOpenInvoice }) {
   return (

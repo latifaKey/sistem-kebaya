@@ -1,18 +1,19 @@
 import React from 'react';
-import { Download } from 'lucide-react';
+import { Download, Receipt, CheckCircle2, AlertCircle } from 'lucide-react';
 import XLSX from 'xlsx-js-style';
 
 export function TransactionView({ bookings }) {
+  const totalOmzet = bookings.reduce((sum, b) => sum + (b.totalPrice || 0), 0);
+  const totalDibayar = bookings.reduce((sum, b) => sum + (b.paidAmount || 0), 0);
+  const totalSisa = bookings.reduce((sum, b) => sum + (b.remainingAmount || 0), 0);
+  const paidCount = bookings.filter((b) => b.paymentStatus === 'PAID').length;
+
   const exportExcel = () => {
     const todayStr = new Date().toLocaleDateString('id-ID', {
       day: '2-digit',
       month: 'long',
       year: 'numeric'
     });
-
-    const totalOmzet = bookings.reduce((sum, b) => sum + (b.totalPrice || 0), 0);
-    const totalDibayar = bookings.reduce((sum, b) => sum + (b.paidAmount || 0), 0);
-    const totalSisa = bookings.reduce((sum, b) => sum + (b.remainingAmount || 0), 0);
 
     const thinBorder = {
       top: { style: 'thin', color: { rgb: 'E2D5D9' } },
@@ -46,7 +47,7 @@ export function TransactionView({ bookings }) {
     // Title Row
     sheetData.push([
       {
-        v: 'LAPORAN TRANSAKSI RENTAL — BYWAZU ATTIRE MOJOKERTO',
+        v: 'LAPORAN TRANSAKSI RENTAL — FLASHKEYBAYA MOJOKERTO',
         s: {
           font: { name: 'Calibri', sz: 14, bold: true, color: { rgb: '7A1C30' } },
           alignment: { horizontal: 'center', vertical: 'center' }
@@ -165,11 +166,11 @@ export function TransactionView({ bookings }) {
 
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, 'Laporan Transaksi');
-    XLSX.writeFile(wb, `Laporan_Transaksi_BywazuAttire_${new Date().toISOString().slice(0, 10)}.xlsx`);
+    XLSX.writeFile(wb, `Laporan_Transaksi_FlashKeyBaya_${new Date().toISOString().slice(0, 10)}.xlsx`);
   };
 
   return (
-    <div className="p-6 sm:p-8 space-y-6">
+    <div className="p-4 sm:p-8 space-y-5 sm:space-y-6">
       
       {/* Header matching frame 09 */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -184,27 +185,118 @@ export function TransactionView({ bookings }) {
 
         <button
           onClick={exportExcel}
-          className="px-5 py-2.5 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold uppercase tracking-wider shadow-md flex items-center justify-center gap-2 transition-all self-start sm:self-auto cursor-pointer"
+          className="px-4 py-2 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-semibold flex items-center justify-center gap-2 transition-colors self-start sm:self-auto cursor-pointer"
         >
-          <Download className="w-4 h-4" />
-          <span>Download Excel (Rapih)</span>
+          <Download className="w-3.5 h-3.5 text-emerald-600" />
+          <span>Export Excel</span>
         </button>
       </div>
 
-      {/* Transactions Table directly matching video frame 09 */}
-      <div className="bg-white rounded-3xl border border-stone-200 shadow-xs overflow-hidden">
+      {/* 3-Card Financial Summary Strip */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="bg-white p-5 rounded-2xl border border-stone-200/80 shadow-xs">
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-stone-500">
+              Total Nilai Transaksi
+            </span>
+            <span className="w-8 h-8 rounded-xl bg-rose-50 text-[#7A1C30] flex items-center justify-center">
+              <Receipt className="w-4 h-4" />
+            </span>
+          </div>
+          <p className="font-serif text-2xl sm:text-3xl font-bold text-stone-900 tabular-nums">
+            Rp{totalOmzet.toLocaleString('id-ID')}
+          </p>
+          <p className="text-[11px] text-stone-500 mt-1">
+            Dari {bookings.length} transaksi sewa tercatat
+          </p>
+        </div>
+
+        <div className="bg-white p-5 rounded-2xl border border-stone-200/80 shadow-xs">
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-stone-500">
+              Sudah Dibayar (Masuk)
+            </span>
+            <span className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center">
+              <CheckCircle2 className="w-4 h-4" />
+            </span>
+          </div>
+          <p className="font-serif text-2xl sm:text-3xl font-bold text-emerald-700 tabular-nums">
+            Rp{totalDibayar.toLocaleString('id-ID')}
+          </p>
+          <p className="text-[11px] text-stone-500 mt-1">
+            {paidCount} transaksi sudah lunas penuh
+          </p>
+        </div>
+
+        <div className="bg-white p-5 rounded-2xl border border-stone-200/80 shadow-xs">
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-stone-500">
+              Sisa Piutang (Belum Lunas)
+            </span>
+            <span className="w-8 h-8 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center">
+              <AlertCircle className="w-4 h-4" />
+            </span>
+          </div>
+          <p className="font-serif text-2xl sm:text-3xl font-bold text-[#7A1C30] tabular-nums">
+            Rp{totalSisa.toLocaleString('id-ID')}
+          </p>
+          <p className="text-[11px] text-stone-500 mt-1">
+            {bookings.length - paidCount} transaksi menunggu pelunasan
+          </p>
+        </div>
+      </div>
+
+      {/* Mobile Stacked Transaction Cards */}
+      <div className="md:hidden space-y-3">
+        {bookings.map((b) => (
+          <div key={b.id} className="bg-white rounded-2xl border border-stone-200/80 shadow-xs p-4 space-y-2.5 text-xs">
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <span className="font-mono font-bold text-[#7A1C30] text-[11px]">{b.id}</span>
+                <p className="font-bold text-stone-900 text-sm truncate">{b.customerName}</p>
+                <p className="text-[11px] text-stone-500">
+                  {b.kebayaId} &bull; {b.pickupDate.split(' ')[0]} &rarr; {b.returnDate.split(' ')[0]}
+                </p>
+              </div>
+              <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold flex-shrink-0 ${
+                b.paymentStatus === 'PAID' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'
+              }`}>
+                {b.paymentStatus}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-3 gap-2 p-2.5 rounded-xl bg-stone-50 border border-stone-100 text-center tabular-nums">
+              <div>
+                <span className="text-[9.5px] text-stone-400 block">Total</span>
+                <strong className="text-stone-900 text-[11px]">Rp{b.totalPrice.toLocaleString('id-ID')}</strong>
+              </div>
+              <div>
+                <span className="text-[9.5px] text-stone-400 block">Dibayar</span>
+                <strong className="text-emerald-700 text-[11px]">Rp{b.paidAmount.toLocaleString('id-ID')}</strong>
+              </div>
+              <div>
+                <span className="text-[9.5px] text-stone-400 block">Sisa</span>
+                <strong className="text-rose-700 text-[11px]">Rp{b.remainingAmount.toLocaleString('id-ID')}</strong>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Desktop Transactions Table */}
+      <div className="hidden md:block bg-white rounded-3xl border border-stone-200 shadow-xs overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="bg-[#FAF6F7] text-stone-600 font-bold uppercase tracking-wider text-[10px] border-b border-rose-100">
               <tr>
-                <th className="py-4 px-4">INVOICE</th>
-                <th className="py-4 px-4">CUSTOMER</th>
-                <th className="py-4 px-3">KEBAYA</th>
-                <th className="py-4 px-3">SEWA - KEMBALI</th>
-                <th className="py-4 px-3">TOTAL</th>
-                <th className="py-4 px-3">DIBAYAR</th>
-                <th className="py-4 px-3">SISA</th>
-                <th className="py-4 px-4 text-right">PAYMENT</th>
+                <th className="py-4 px-4 text-left">INVOICE</th>
+                <th className="py-4 px-4 text-left">CUSTOMER</th>
+                <th className="py-4 px-3 text-left">KEBAYA</th>
+                <th className="py-4 px-3 text-left">SEWA - KEMBALI</th>
+                <th className="py-4 px-3 text-right">TOTAL</th>
+                <th className="py-4 px-3 text-right">DIBAYAR</th>
+                <th className="py-4 px-3 text-right">SISA</th>
+                <th className="py-4 px-4 text-center">PAYMENT</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-stone-100 text-stone-700">
@@ -216,16 +308,16 @@ export function TransactionView({ bookings }) {
                   <td className="py-3.5 px-3 text-stone-600">
                     {b.pickupDate.split(' ')[0]} &rarr; {b.returnDate.split(' ')[0]}
                   </td>
-                  <td className="py-3.5 px-3 font-bold text-stone-900">
+                  <td className="py-3.5 px-3 text-right tabular-nums font-bold text-stone-900 whitespace-nowrap">
                     Rp{b.totalPrice.toLocaleString('id-ID')}
                   </td>
-                  <td className="py-3.5 px-3 font-semibold text-emerald-700">
+                  <td className="py-3.5 px-3 text-right tabular-nums font-semibold text-emerald-700 whitespace-nowrap">
                     Rp{b.paidAmount.toLocaleString('id-ID')}
                   </td>
-                  <td className="py-3.5 px-3 font-semibold text-rose-700">
+                  <td className="py-3.5 px-3 text-right tabular-nums font-semibold text-rose-700 whitespace-nowrap">
                     Rp{b.remainingAmount.toLocaleString('id-ID')}
                   </td>
-                  <td className="py-3.5 px-4 text-right">
+                  <td className="py-3.5 px-4 text-center">
                     <span className={`px-2.5 py-0.5 rounded-md text-[10px] font-bold ${
                       b.paymentStatus === 'PAID' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'
                     }`}>
@@ -235,6 +327,25 @@ export function TransactionView({ bookings }) {
                 </tr>
               ))}
             </tbody>
+            <tfoot className="bg-stone-50/90 border-t border-stone-200 text-xs">
+              <tr>
+                <td colSpan={4} className="py-3.5 px-4 font-bold text-stone-700">
+                  Total ({bookings.length} transaksi)
+                </td>
+                <td className="py-3.5 px-3 text-right tabular-nums font-bold text-stone-900 whitespace-nowrap">
+                  Rp{totalOmzet.toLocaleString('id-ID')}
+                </td>
+                <td className="py-3.5 px-3 text-right tabular-nums font-bold text-emerald-700 whitespace-nowrap">
+                  Rp{totalDibayar.toLocaleString('id-ID')}
+                </td>
+                <td className="py-3.5 px-3 text-right tabular-nums font-bold text-rose-700 whitespace-nowrap">
+                  Rp{totalSisa.toLocaleString('id-ID')}
+                </td>
+                <td className="py-3.5 px-4 text-center text-[11px] font-semibold text-stone-600">
+                  {paidCount}/{bookings.length} Lunas
+                </td>
+              </tr>
+            </tfoot>
           </table>
         </div>
       </div>

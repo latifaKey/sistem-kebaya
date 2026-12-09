@@ -1,33 +1,48 @@
 import React, { useState } from 'react';
-import { X, Calendar, CheckCircle2, Phone, MapPin, Ruler, CreditCard, Send, CalendarCheck } from 'lucide-react';
+import { X, CheckCircle2, Ruler, Send, CalendarCheck } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { STUDIO_CONFIG } from '../../data/financialData';
 
-export function BookingModal({ kebaya, preselectedDate, onClose, onBookingSuccess }) {
-  if (!kebaya) return null;
+function generateReservationId() {
+  const num = Math.floor(10000 + Math.random() * 90000);
+  return `RES-${num}`;
+}
 
+export function BookingModal({ kebaya, preselectedDate, studioConfig = STUDIO_CONFIG, onClose, onBookingSuccess }) {
   const [customerName, setCustomerName] = useState('');
   const [phone, setPhone] = useState('');
   const [address, setAddress] = useState('');
-  const [rentalType, setRentalType] = useState('Dalam Kota (Studio)'); // or 'Luar Kota (Ekspedisi)'
+  const [rentalType, setRentalType] = useState('Dalam Kota (Studio)');
   const [eventDate, setEventDate] = useState(preselectedDate || '2026-11-25');
-  const [durationDays, setDurationDays] = useState(3);
-  const [lingkarDada, setLingkarDada] = useState(String(kebaya.measurements.bust));
-  const [lingkarPinggang, setLingkarPinggang] = useState(String(kebaya.measurements.waist));
-  const [lingkarPinggul, setLingkarPinggul] = useState(String(kebaya.measurements.hips));
+  const [lingkarDada, setLingkarDada] = useState(String(kebaya?.measurements?.bust ?? '96'));
+  const [lingkarPinggang, setLingkarPinggang] = useState(String(kebaya?.measurements?.waist ?? '74'));
+  const [lingkarPinggul, setLingkarPinggul] = useState(String(kebaya?.measurements?.hips ?? '98'));
   const [ukuranKamisol, setUkuranKamisol] = useState('M');
-  const [notes, setNotes] = useState('');
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [generatedBooking, setGeneratedBooking] = useState(null);
 
-  // Price calculations
+  if (!kebaya) return null;
+
+  const durationDays = studioConfig.rentalDurationDays || 3;
+  const notes = '';
+
+  // Price calculations synced with Pengaturan -> Aturan Sewa
+  const standardDays = studioConfig.rentalDurationDays || 3;
   const basePrice = kebaya.rentalPrice;
-  const extraDays = Math.max(0, durationDays - 3);
-  const extraDaysPrice = extraDays * (kebaya.additionalDayPrice || 50000);
+  const extraDays = Math.max(0, durationDays - standardDays);
+  const extraDaysPrice = extraDays * (kebaya.additionalDayPrice || studioConfig.extraDayPrice || 50000);
   const shippingFee = rentalType.includes('Luar Kota') ? 35000 : 0;
   const totalPrice = basePrice + extraDaysPrice + shippingFee;
-  const dpAmount = Math.round(totalPrice * 0.5);
-  const sisaAmount = totalPrice - dpAmount;
+
+  const isFixedDp = studioConfig.dpType === 'fixed';
+  const dpPercent = studioConfig.dpPercent ?? 50;
+  const dpAmount = isFixedDp
+    ? Math.min(totalPrice, studioConfig.downPaymentDefault ?? 150000)
+    : Math.round(totalPrice * (dpPercent / 100));
+  const dpLabelShort = isFixedDp
+    ? `DP Keep Rp${dpAmount.toLocaleString('id-ID')}`
+    : `DP ${dpPercent}%`;
+  const sisaAmount = Math.max(0, totalPrice - dpAmount);
 
   // Calculate Ambil / Balik dates based on Event date
   const calculateDates = () => {
@@ -59,10 +74,10 @@ export function BookingModal({ kebaya, preselectedDate, onClose, onBookingSucces
       return;
     }
 
-    const randomNum = Math.floor(10000 + Math.random() * 90000);
+    const reservationId = generateReservationId();
     const newBooking = {
-      id: `RES-${randomNum}`,
-      invoiceNo: `RES-${randomNum}`,
+      id: reservationId,
+      invoiceNo: reservationId,
       date: new Date().toISOString().split('T')[0],
       customerName,
       phone: phone.startsWith('0') ? '62' + phone.slice(1) : phone,
@@ -116,7 +131,7 @@ export function BookingModal({ kebaya, preselectedDate, onClose, onBookingSucces
   const getWhatsAppBookingLink = () => {
     if (!generatedBooking) return '#';
     const text = encodeURIComponent(
-      `Halo Bywazu Attire,\nSaya ingin konfirmasi reservasi kebaya:\n\n` +
+      `Halo ${studioConfig.name},\nSaya ingin konfirmasi reservasi kebaya:\n\n` +
       `*Kode Booking:* ${generatedBooking.id}\n` +
       `*Nama:* ${generatedBooking.customerName}\n` +
       `*Kebaya:* ${generatedBooking.kebayaName} (${generatedBooking.kebayaId})\n` +
@@ -125,7 +140,7 @@ export function BookingModal({ kebaya, preselectedDate, onClose, onBookingSucces
       `*Pengambilan:* ${generatedBooking.pickupDate}\n` +
       `*Pengembalian:* ${generatedBooking.returnDate}\n` +
       `*Total Tagihan:* Rp${generatedBooking.totalPrice.toLocaleString('id-ID')}\n` +
-      `*DP (50%):* Rp${generatedBooking.paidAmount.toLocaleString('id-ID')}\n` +
+      `*${dpLabelShort}:* Rp${generatedBooking.paidAmount.toLocaleString('id-ID')}\n` +
       `*Sisa Pelunasan:* Rp${generatedBooking.remainingAmount.toLocaleString('id-ID')}\n\n` +
       `Mohon info rekening pembayaran DP untuk kunci jadwal. Terima kasih!`
     );
@@ -156,7 +171,7 @@ export function BookingModal({ kebaya, preselectedDate, onClose, onBookingSucces
                 {kebaya.name} ({kebaya.code})
               </h3>
               <p className="text-xs text-stone-500 mt-0.5">
-                Kunci jadwal kebaya favoritmu dengan DP 50%. Pelunasan saat pengambilan/fitting.
+                Kunci jadwal kebaya favoritmu dengan {dpLabelShort}. Pelunasan saat pengambilan/fitting.
               </p>
             </div>
 
@@ -204,7 +219,7 @@ export function BookingModal({ kebaya, preselectedDate, onClose, onBookingSucces
                     onChange={(e) => setRentalType(e.target.value)}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 focus:border-[#7A1C30] focus:ring-1 focus:ring-[#7A1C30] outline-hidden text-sm bg-white"
                   >
-                    <option value="Dalam Kota (Studio)">Dalam Kota (Ambil di Studio Bywazu Mojokerto)</option>
+                    <option value="Dalam Kota (Studio)">Dalam Kota (Ambil di Studio FlashKeyBaya Mojokerto)</option>
                     <option value="Luar Kota (Ekspedisi Paxel/JNE)">Luar Kota (Kirim via Ekspedisi Paxel/JNE)</option>
                   </select>
                 </div>
@@ -330,7 +345,7 @@ export function BookingModal({ kebaya, preselectedDate, onClose, onBookingSucces
                   <span className="text-[#7A1C30]">Rp{totalPrice.toLocaleString('id-ID')}</span>
                 </div>
                 <div className="flex justify-between font-medium text-emerald-700">
-                  <span>Uang Muka (DP 50% untuk lock tgl):</span>
+                  <span>Uang Muka ({dpLabelShort} untuk lock tgl):</span>
                   <span>Rp{dpAmount.toLocaleString('id-ID')}</span>
                 </div>
                 <div className="flex justify-between text-stone-500 text-[11px]">

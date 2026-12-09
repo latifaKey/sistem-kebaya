@@ -1,4 +1,4 @@
-// Official Financial and Operational Data for Bywazu Attire (@bywazu.attire) — Mojokerto
+// Official Financial and Operational Data for FlashKeyBaya (@flashkeybaya) — Mojokerto
 
 export const INITIAL_NOTIFICATIONS = [
   {
@@ -165,8 +165,8 @@ export const INITIAL_EXPENSES = [
 ];
 
 export const STUDIO_CONFIG = {
-  name: "Bywazu Attire",
-  handle: "@bywazu.attire",
+  name: "FlashKeyBaya",
+  handle: "@flashkeybaya",
   tagline: "Persewaan Kebaya Modern Mojokerto & Luar Kota",
   heroTitle: "Sewa Kebaya Modern,",
   heroHighlight: "Sempurna",
@@ -178,23 +178,52 @@ export const STUDIO_CONFIG = {
   city: "Mojokerto, Jawa Timur",
   whatsappNumber: "6281312193765",
   whatsappDisplay: "+62 813-1219-3765",
-  instagram: "@bywazu.attire",
-  instagramUrl: "https://www.instagram.com/bywazu.attire",
-  tiktok: "@bywazu.attire",
-  catalogUrl: "https://msha.ke/bywazu.attire",
+  instagram: "@flashkeybaya",
+  instagramUrl: "https://www.instagram.com/flashkeybaya",
+  tiktok: "@flashkeybaya",
+  catalogUrl: "https://msha.ke/flashkeybaya",
   openingHours: "Senin - Minggu: 09:00 - 18:00 WIB (Fitting by Appointment)",
+  dpType: "percent", // "percent" | "fixed"
+  dpPercent: 50,
   downPaymentDefault: 150000,
   rentalDurationDays: 3,
   extraDayPrice: 50000,
+  lateFeePerDay: 50000,
   bankName: "Bank BCA",
   bankAccount: "1234-5678-90",
-  bankHolder: "Bywazu Attire Studio",
+  bankHolder: "FlashKeyBaya Studio",
   policies: {
     freeResize: true,
     freeLaundry: true,
     outOfTownShipping: true,
     requireKtp: true
   },
+  facilities: [
+    {
+      id: "freeResize",
+      title: "Fasilitas Free Resize",
+      desc: "Penyesuaian ukuran kebaya gratis sesuai bentuk tubuh pelanggan saat fitting.",
+      enabled: true
+    },
+    {
+      id: "freeLaundry",
+      title: "Fasilitas Free Laundry",
+      desc: "Pelanggan tidak perlu mencuci kebaya setelah dipakai (terima bersih).",
+      enabled: true
+    },
+    {
+      id: "outOfTownShipping",
+      title: "Pengiriman Luar Kota",
+      desc: "Aktifkan opsi pengiriman Paxel / JNE YES untuk area luar kota.",
+      enabled: true
+    },
+    {
+      id: "requireKtp",
+      title: "Wajib Jaminan e-KTP Asli",
+      desc: "Pelanggan wajib melampirkan foto e-KTP sebagai jaminan sewa.",
+      enabled: true
+    }
+  ],
   terms: [
     "Sewa standar adalah 3 hari (H-1 Pengambilan/Kirim, Hari H Pemakaian, H+1 Pengembalian).",
     "Keep wajib per kebaya dengan Down Payment (DP) Rp150.000 untuk mengunci jadwal.",

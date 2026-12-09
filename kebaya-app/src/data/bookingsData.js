@@ -1,4 +1,4 @@
-// Official Booking and Customer Rental Data for Bywazu Attire (@bywazu.attire) — Mojokerto
+// Official Booking and Customer Rental Data for FlashKeyBaya (@flashkeybaya) — Mojokerto
 
 export const INITIAL_BOOKINGS = [
   {
@@ -8,7 +8,7 @@ export const INITIAL_BOOKINGS = [
     customerName: "Fitri Hidayati",
     phone: "6285713003249",
     address: "The Trowulan Garden A07, Trowulan, Mojokerto",
-    kebayaId: "BWZ-01",
+    kebayaId: "FKB-01",
     kebayaName: "Ariana Rose Gold",
     rentalType: "Dalam Kota (Studio)",
     pickupDate: "2026-12-12 10:00",
@@ -43,7 +43,7 @@ export const INITIAL_BOOKINGS = [
     customerName: "Tyas Rizky Amalia",
     phone: "6289512345678",
     address: "Perum Graha Asri Blok C-12, Surabaya, Jawa Timur",
-    kebayaId: "BWZ-04",
+    kebayaId: "FKB-04",
     kebayaName: "Zizi Denim Blue",
     rentalType: "Luar Kota (Ekspedisi Paxel/JNE YES)",
     pickupDate: "2026-12-09 09:00",
@@ -69,7 +69,7 @@ export const INITIAL_BOOKINGS = [
       lingkarPergelangan: "18 cm",
       ukuranKamisol: "L (Denim Blue)"
     },
-    fittingNotes: "Sewa luar kota Surabaya, dikirim H-2 via Paxel cold-pack / box Bywazu agar tiba aman."
+    fittingNotes: "Sewa luar kota Surabaya, dikirim H-2 via Paxel cold-pack / box FlashKeyBaya agar tiba aman."
   },
   {
     id: "RES-50872",
@@ -78,7 +78,7 @@ export const INITIAL_BOOKINGS = [
     customerName: "Alma",
     phone: "6281234567890",
     address: "Jl. Gajah Mada No. 12, Magersari, Mojokerto",
-    kebayaId: "BWZ-02",
+    kebayaId: "FKB-02",
     kebayaName: "Selena Burgundy",
     rentalType: "Dalam Kota (Studio)",
     pickupDate: "2026-11-08 10:00",
@@ -113,7 +113,7 @@ export const INITIAL_BOOKINGS = [
     customerName: "Anisa Nurhidayah",
     phone: "6282133445566",
     address: "Jl. Brawijaya, Prajurit Kulon, Mojokerto",
-    kebayaId: "BWZ-07",
+    kebayaId: "FKB-07",
     kebayaName: "Janggan Modern Hitam",
     rentalType: "Dalam Kota (Studio)",
     pickupDate: "2026-11-09 11:00",
@@ -148,7 +148,7 @@ export const INITIAL_BOOKINGS = [
     customerName: "Uzy Anisaul Jannah",
     phone: "6281722245566",
     address: "Jl. Raden Wijaya, Sooko, Mojokerto",
-    kebayaId: "BWZ-03",
+    kebayaId: "FKB-03",
     kebayaName: "Ginela Maroon",
     rentalType: "Dalam Kota (Studio)",
     pickupDate: "2026-12-01 13:00",
@@ -183,7 +183,7 @@ export const INITIAL_BOOKINGS = [
     customerName: "Ita Umrisa",
     phone: "6285223344111",
     address: "Kecamatan Mojosari, Mojokerto",
-    kebayaId: "BWZ-09",
+    kebayaId: "FKB-09",
     kebayaName: "Aisha Ice Blue",
     rentalType: "Dalam Kota (Studio)",
     pickupDate: "2026-12-04 10:00",
@@ -209,7 +209,7 @@ export const INITIAL_BOOKINGS = [
       lingkarPergelangan: "17 cm",
       ukuranKamisol: "M"
     },
-    fittingNotes: "Foto KTP jaminan masih ditunggu via WhatsApp Bywazu."
+    fittingNotes: "Foto KTP jaminan masih ditunggu via WhatsApp FlashKeyBaya."
   },
   {
     id: "RES-12697",
@@ -218,7 +218,7 @@ export const INITIAL_BOOKINGS = [
     customerName: "Yunita Febriana",
     phone: "6285375008134",
     address: "Dk. Jeblog, Talun, Klaten, Jawa Tengah (Ekspedisi Luar Kota)",
-    kebayaId: "BWZ-06",
+    kebayaId: "FKB-06",
     kebayaName: "Alara Sage Green",
     rentalType: "Luar Kota",
     pickupDate: "2026-10-28 09:00",
@@ -253,7 +253,7 @@ export const INITIAL_BOOKINGS = [
     customerName: "Viona",
     phone: "6281399887766",
     address: "Jl. Mayjen Sungkono, Surabaya",
-    kebayaId: "BWZ-11",
+    kebayaId: "FKB-11",
     kebayaName: "Couple Set Selena & Beskap",
     rentalType: "Dalam Kota (Studio)",
     pickupDate: "2026-10-21 14:00",

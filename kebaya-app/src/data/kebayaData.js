@@ -1,11 +1,11 @@
-// Official Catalog Data of Bywazu Attire (@bywazu.attire) — Mojokerto & Luar Kota
+// Official Catalog Data of FlashKeyBaya (@flashkeybaya) — Mojokerto & Luar Kota
 
 export const INITIAL_KEBAYA_LIST = [
   {
-    id: "BWZ-01",
-    code: "BWZ-01",
+    id: "FKB-01",
+    code: "FKB-01",
     name: "Ariana Rose Gold",
-    brand: "Bywazu Attire",
+    brand: "FlashKeyBaya",
     category: "Wisuda",
     subcategory: "Wisuda / Lamaran",
     color: "Rose Gold",
@@ -28,7 +28,7 @@ export const INITIAL_KEBAYA_LIST = [
       "/images/bywazu/bywazu_ariana_rose_pink.jpg",
       "/images/bywazu/bywazu_carrisa_dusty_pink.jpg"
     ],
-    description: "Koleksi best-seller Ariana Series warna Rose Gold dari Bywazu Attire. Brokat mewah bertabur payet kristal halus, lengkap dengan selendang/tile sampir yang anggun untuk wisuda dan engagement.",
+    description: "Koleksi best-seller Ariana Series warna Rose Gold dari FlashKeyBaya. Brokat mewah bertabur payet kristal halus, lengkap dengan selendang/tile sampir yang anggun untuk wisuda dan engagement.",
     includedItems: [
       "1 Set Kebaya Modern Ariana Rose Gold",
       "Selendang / Tile Sampiran Bahu",
@@ -36,17 +36,17 @@ export const INITIAL_KEBAYA_LIST = [
       "Kain Rok Songket / Batik Pilihan",
       "Free Resize (Penyesuaian Ukuran Gratis)",
       "Free Laundry (Terima Bersih)",
-      "Garment Bag / Totebag Bywazu"
+      "Garment Bag / Totebag FlashKeyBaya"
     ],
     bookedDates: [
       { start: "2026-11-24", end: "2026-11-26", type: "booked", customer: "Fitri Hidayati (RES-43068)", bufferEnd: "2026-11-27" }
     ]
   },
   {
-    id: "BWZ-02",
-    code: "BWZ-02",
+    id: "FKB-02",
+    code: "FKB-02",
     name: "Selena Burgundy",
-    brand: "Bywazu Attire",
+    brand: "FlashKeyBaya",
     category: "Formal & Pesta",
     subcategory: "Wisuda / Formal",
     color: "Burgundy",
@@ -76,17 +76,17 @@ export const INITIAL_KEBAYA_LIST = [
       "Hijab Senada",
       "Rok Songket Merah Marun Emas",
       "Free Resize & Free Laundry",
-      "Garment Bag Bywazu"
+      "Garment Bag FlashKeyBaya"
     ],
     bookedDates: [
       { start: "2026-11-28", end: "2026-11-30", type: "booked", customer: "Alma (RES-50872)", bufferEnd: "2026-12-01" }
     ]
   },
   {
-    id: "BWZ-03",
-    code: "BWZ-03",
+    id: "FKB-03",
+    code: "FKB-03",
     name: "Ginela Maroon",
-    brand: "Bywazu Attire",
+    brand: "FlashKeyBaya",
     category: "Lamaran",
     subcategory: "Lamaran / Tunangan",
     color: "Maroon",
@@ -120,10 +120,10 @@ export const INITIAL_KEBAYA_LIST = [
     bookedDates: []
   },
   {
-    id: "BWZ-04",
-    code: "BWZ-04",
+    id: "FKB-04",
+    code: "FKB-04",
     name: "Zizi Denim Blue",
-    brand: "Bywazu Attire",
+    brand: "FlashKeyBaya",
     category: "Wisuda",
     subcategory: "Wisuda Sarjana",
     color: "Denim Blue",
@@ -152,17 +152,17 @@ export const INITIAL_KEBAYA_LIST = [
       "Selendang Tile Senada",
       "Rok Batik Motif Kontemporer",
       "Free Resize & Laundry",
-      "Totebag Bywazu"
+      "Totebag FlashKeyBaya"
     ],
     bookedDates: [
       { start: "2026-12-05", end: "2026-12-07", type: "booked", customer: "Tyas Rizky (RES-26640)", bufferEnd: "2026-12-08" }
     ]
   },
   {
-    id: "BWZ-05",
-    code: "BWZ-05",
+    id: "FKB-05",
+    code: "FKB-05",
     name: "Carrisa Dusty Pink",
-    brand: "Bywazu Attire",
+    brand: "FlashKeyBaya",
     category: "Wisuda",
     subcategory: "Wisuda / Prewedding",
     color: "Dusty Pink",
@@ -191,15 +191,15 @@ export const INITIAL_KEBAYA_LIST = [
       "Selendang Tile Lembut",
       "Rok Songket Palembang Pink Gold",
       "Free Resize & Laundry",
-      "Cover Bag Bywazu"
+      "Cover Bag FlashKeyBaya"
     ],
     bookedDates: []
   },
   {
-    id: "BWZ-06",
-    code: "BWZ-06",
+    id: "FKB-06",
+    code: "FKB-06",
     name: "Janggan Ningrat Emerald",
-    brand: "Bywazu Attire",
+    brand: "FlashKeyBaya",
     category: "Formal & Pesta",
     subcategory: "Midodareni / Formal",
     color: "Emerald Green",
@@ -231,10 +231,10 @@ export const INITIAL_KEBAYA_LIST = [
     bookedDates: []
   },
   {
-    id: "BWZ-07",
-    code: "BWZ-07",
+    id: "FKB-07",
+    code: "FKB-07",
     name: "Camilla Pink Nude",
-    brand: "Bywazu Attire",
+    brand: "FlashKeyBaya",
     category: "Lamaran",
     subcategory: "Wisuda / Lamaran",
     color: "Pink Nude",
@@ -266,10 +266,10 @@ export const INITIAL_KEBAYA_LIST = [
     bookedDates: []
   },
   {
-    id: "BWZ-08",
-    code: "BWZ-08",
+    id: "FKB-08",
+    code: "FKB-08",
     name: "Ariana Ice Blue",
-    brand: "Bywazu Attire",
+    brand: "FlashKeyBaya",
     category: "Wisuda",
     subcategory: "Wisuda / Formal",
     color: "Ice Blue",
@@ -302,10 +302,10 @@ export const INITIAL_KEBAYA_LIST = [
     bookedDates: []
   },
   {
-    id: "BWZ-09",
-    code: "BWZ-09",
+    id: "FKB-09",
+    code: "FKB-09",
     name: "Ginela Luxury Black",
-    brand: "Bywazu Attire",
+    brand: "FlashKeyBaya",
     category: "Formal & Pesta",
     subcategory: "Gala / Resepsi",
     color: "Hitam",
@@ -337,10 +337,10 @@ export const INITIAL_KEBAYA_LIST = [
     bookedDates: []
   },
   {
-    id: "BWZ-10",
-    code: "BWZ-10",
+    id: "FKB-10",
+    code: "FKB-10",
     name: "Selena Cream Nude",
-    brand: "Bywazu Attire",
+    brand: "FlashKeyBaya",
     category: "Lamaran",
     subcategory: "Lamaran / Wisuda",
     color: "Cream Nude",
@@ -373,10 +373,10 @@ export const INITIAL_KEBAYA_LIST = [
     bookedDates: []
   },
   {
-    id: "BWZ-11",
-    code: "BWZ-11",
+    id: "FKB-11",
+    code: "FKB-11",
     name: "Couple Set Kebaya + Kemeja Batik",
-    brand: "Bywazu Attire",
+    brand: "FlashKeyBaya",
     category: "Couple Set",
     subcategory: "Lamaran / Wisuda Couple",
     color: "Burgundy & Black",
@@ -401,7 +401,7 @@ export const INITIAL_KEBAYA_LIST = [
     ],
     description: "Paket serasi sepasang busana (Kebaya Wanita + Kemeja Batik Pria) dengan motif dan warna senada. Solusi praktis dan berkelas untuk acara lamaran atau wisuda bersama pasangan.",
     includedItems: [
-      "1 Set Kebaya Wanita Bywazu",
+      "1 Set Kebaya Wanita FlashKeyBaya",
       "Selendang Sampir Senada",
       "1 Kemeja Batik Pria (LD max 108 cm)",
       "Rok Batik Wanita Senada Kemeja",
@@ -410,10 +410,10 @@ export const INITIAL_KEBAYA_LIST = [
     bookedDates: []
   },
   {
-    id: "BWZ-12",
-    code: "BWZ-12",
+    id: "FKB-12",
+    code: "FKB-12",
     name: "Karina Sage Green",
-    brand: "Bywazu Attire",
+    brand: "FlashKeyBaya",
     category: "Wisuda",
     subcategory: "Wisuda / Lamaran",
     color: "Sage Green",

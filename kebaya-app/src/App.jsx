@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { CheckCircle2, Boxes } from 'lucide-react';
+import { CheckCircle2 } from 'lucide-react';
 import { Navbar } from './components/common/Navbar';
 import { Footer } from './components/common/Footer';
 import { FloatingWhatsapp } from './components/common/FloatingWhatsapp';
@@ -11,7 +11,7 @@ import { ProductDetailModal } from './components/storefront/ProductDetailModal';
 import { BookingModal } from './components/storefront/BookingModal';
 import { JanjiTemuModal, HowToRentView } from './components/storefront/JanjiTemuModal';
 
-// Admin Backoffice components (Bywazu Attire Studio Backoffice)
+// Admin Backoffice components (FlashKeyBaya Studio Backoffice)
 import { AdminLayout } from './components/admin/AdminLayout';
 import { DashboardView } from './components/admin/DashboardView';
 import { BookingListView } from './components/admin/BookingListView';
@@ -22,23 +22,67 @@ import { TransactionView } from './components/admin/TransactionView';
 import { ExpenseView } from './components/admin/ExpenseView';
 import { NotificationCenter } from './components/admin/NotificationCenter';
 import { KebayaCatalogAdmin } from './components/admin/KebayaCatalogAdmin';
-import {
-  AppointmentAdminView,
-  InventoryStatusView,
-  MaintenanceLaundryView,
-  CustomerCRMView,
-  BepAnalysisView,
-  ReportsView,
-  ActivityLogView,
-  RentalCalendarAdminView,
-  InvoiceGeneratorListView
-} from './components/admin/AdditionalAdminViews';
+import { AppointmentAdminView } from './components/admin/AppointmentAdminView';
+import { RentalCalendarAdminView } from './components/admin/RentalCalendarAdminView';
+import { InventoryStatusView } from './components/admin/InventoryStatusView';
+import { MaintenanceLaundryView } from './components/admin/MaintenanceLaundryView';
+import { CustomerCRMView } from './components/admin/CustomerCRMView';
+import { InvoiceGeneratorListView } from './components/admin/InvoiceGeneratorListView';
+import { BepAnalysisView } from './components/admin/BepAnalysisView';
+import { ReportsView } from './components/admin/ReportsView';
+import { ActivityLogView } from './components/admin/ActivityLogView';
 import { SettingsView } from './components/admin/SettingsView';
 
 // Data
 import { INITIAL_KEBAYA_LIST } from './data/kebayaData';
 import { INITIAL_BOOKINGS } from './data/bookingsData';
-import { INITIAL_NOTIFICATIONS, STUDIO_CONFIG } from './data/financialData';
+import { INITIAL_EXPENSES, INITIAL_NOTIFICATIONS, STUDIO_CONFIG } from './data/financialData';
+
+// Maintenance workflow stages shared across App, Inventaris, and Maintenance board
+const MAINTENANCE_STAGES = [
+  {
+    id: 0,
+    title: '1. Baru Selesai Sewa (H+1)',
+    shortTitle: 'Inspeksi Awal',
+    desc: 'Kebaya diterima kembali dari customer, inspeksi fisik noda & payet',
+    defaultNote: 'Baru diterima kembali, menunggu inspeksi fisik'
+  },
+  {
+    id: 1,
+    title: '2. Proses Cuci Dry Clean Khusus',
+    shortTitle: 'Dry Clean',
+    desc: 'Pencucian higienis tanpa air keras agar serat brokat dan manik kristal awet',
+    defaultNote: 'Sedang dalam siklus pembersihan dry-clean steril'
+  },
+  {
+    id: 2,
+    title: '3. Perbaikan Payet & Setrika Uap',
+    shortTitle: 'Payet & Steam',
+    desc: 'Pengencangan payet kristal lepas dan steam press suhu terkontrol',
+    defaultNote: 'Proses steam finish & pengecekan payet'
+  },
+  {
+    id: 3,
+    title: '4. QC Selesai & Ready Masuk Rak',
+    shortTitle: 'QC Akhir',
+    desc: 'QC 100% lolos, dimasukkan ke garment bag FlashKeyBaya siap dipesan kembali',
+    defaultNote: 'Lolos QC, siap disimpan ke rak studio'
+  }
+];
+
+function createInitialMaintenance(kebayaList) {
+  const maintKebayas = kebayaList.filter((k) => k.status === 'Maintenance');
+  return maintKebayas.map((k, idx) => ({
+    id: `maint-${k.id}`,
+    kebayaId: k.id,
+    code: k.code || k.id,
+    name: k.name,
+    customer: 'Perawatan Rutin Studio',
+    tgl: new Date().toISOString().split('T')[0],
+    stageIndex: idx % 3,
+    note: MAINTENANCE_STAGES[idx % 3].defaultNote
+  }));
+}
 
 export default function App() {
   // Mode: 'client' (Public Storefront) vs 'admin' (Studio Management)
@@ -53,10 +97,14 @@ export default function App() {
   // Core stateful data
   const [kebayas, setKebayas] = useState(INITIAL_KEBAYA_LIST);
   const [bookings, setBookings] = useState(INITIAL_BOOKINGS);
+  const [expenses, setExpenses] = useState(INITIAL_EXPENSES);
+  const [maintenanceItems, setMaintenanceItems] = useState(() =>
+    createInitialMaintenance(INITIAL_KEBAYA_LIST)
+  );
   const [notifications, setNotifications] = useState(INITIAL_NOTIFICATIONS);
   const [studioConfig, setStudioConfig] = useState(() => {
     try {
-      const saved = localStorage.getItem('bywazu_studio_config');
+      const saved = localStorage.getItem('flashkeybaya_studio_config');
       return saved ? { ...STUDIO_CONFIG, ...JSON.parse(saved) } : STUDIO_CONFIG;
     } catch {
       return STUDIO_CONFIG;
@@ -66,7 +114,7 @@ export default function App() {
   const handleSaveStudioConfig = (nextConfig) => {
     setStudioConfig(nextConfig);
     try {
-      localStorage.setItem('bywazu_studio_config', JSON.stringify(nextConfig));
+      localStorage.setItem('flashkeybaya_studio_config', JSON.stringify(nextConfig));
     } catch {
       // ignore storage errors
     }
@@ -76,7 +124,7 @@ export default function App() {
   const handleResetStudioConfig = () => {
     setStudioConfig(STUDIO_CONFIG);
     try {
-      localStorage.removeItem('bywazu_studio_config');
+      localStorage.removeItem('flashkeybaya_studio_config');
     } catch {
       // ignore storage errors
     }
@@ -87,7 +135,6 @@ export default function App() {
   const [detailKebaya, setDetailKebaya] = useState(null);
   const [bookingKebaya, setBookingKebaya] = useState(null);
   const [bookingPreselectedDate, setBookingPreselectedDate] = useState(null);
-  const [isAppointmentOpen, setIsAppointmentOpen] = useState(false);
 
   // Admin Modals
   const [activeBookingDetail, setActiveBookingDetail] = useState(null);
@@ -151,10 +198,46 @@ export default function App() {
   };
 
   const handleUpdateStatus = (bookingId, newStatus) => {
-    setBookings(bookings.map(b => b.id === bookingId ? { ...b, status: newStatus } : b));
-    if (activeBookingDetail) {
+    const targetBooking = bookings.find((b) => b.id === bookingId);
+    setBookings((prev) =>
+      prev.map((b) => (b.id === bookingId ? { ...b, status: newStatus } : b))
+    );
+    if (activeBookingDetail && activeBookingDetail.id === bookingId) {
       setActiveBookingDetail({ ...activeBookingDetail, status: newStatus });
     }
+
+    // When a rental is marked Completed (returned), automatically route the kebaya into Maintenance & Laundry
+    if (newStatus === 'Completed' && targetBooking) {
+      const kebaya = kebayas.find(
+        (k) => k.id === targetBooking.kebayaId || k.code === targetBooking.kebayaId
+      );
+      if (kebaya) {
+        setKebayas((prev) =>
+          prev.map((k) => (k.id === kebaya.id ? { ...k, status: 'Maintenance' } : k))
+        );
+        setMaintenanceItems((prev) => {
+          if (prev.some((m) => m.kebayaId === kebaya.id)) return prev;
+          return [
+            {
+              id: `maint-${kebaya.id}-${Date.now()}`,
+              kebayaId: kebaya.id,
+              code: kebaya.code || kebaya.id,
+              name: kebaya.name,
+              customer: `${targetBooking.customerName} (Selesai Sewa)`,
+              tgl: new Date().toISOString().split('T')[0],
+              stageIndex: 0,
+              note: `Baru kembali dari ${targetBooking.customerName}, menunggu inspeksi & laundry`
+            },
+            ...prev
+          ];
+        });
+        showToast(
+          `${kebaya.code || kebaya.id} selesai disewa & otomatis masuk antrean Maintenance & Laundry!`
+        );
+        return;
+      }
+    }
+
     showToast(`Status reservasi ${bookingId} diubah menjadi ${newStatus}!`);
   };
 
@@ -165,19 +248,82 @@ export default function App() {
   };
 
   const handleToggleKebayaStatus = (kebayaId) => {
-    setKebayas(kebayas.map(k => {
-      if (k.id === kebayaId) {
-        const nextStatus = k.status === 'Available' ? 'Maintenance' : 'Available';
-        return { ...k, status: nextStatus };
-      }
-      return k;
-    }));
-    showToast(`Status kebaya diperbarui.`);
+    const target = kebayas.find((k) => k.id === kebayaId);
+    if (!target) return;
+
+    const nextStatus = target.status === 'Available' ? 'Maintenance' : 'Available';
+    setKebayas((prev) =>
+      prev.map((k) => (k.id === kebayaId ? { ...k, status: nextStatus } : k))
+    );
+
+    if (nextStatus === 'Maintenance') {
+      setMaintenanceItems((prev) => {
+        if (prev.some((m) => m.kebayaId === target.id)) return prev;
+        return [
+          {
+            id: `maint-${target.id}-${Date.now()}`,
+            kebayaId: target.id,
+            code: target.code || target.id,
+            name: target.name,
+            customer: 'Set Manual dari Katalog',
+            tgl: new Date().toISOString().split('T')[0],
+            stageIndex: 0,
+            note: MAINTENANCE_STAGES[0].defaultNote
+          },
+          ...prev
+        ];
+      });
+      showToast(`${target.code || target.id} (${target.name}) otomatis masuk antrean Maintenance & Laundry!`);
+    } else {
+      setMaintenanceItems((prev) => prev.filter((m) => m.kebayaId !== target.id));
+      showToast(`${target.code || target.id} (${target.name}) ditandai Ready di Rak!`);
+    }
+  };
+
+  const handleMoveMaintenanceItem = (itemId, direction) => {
+    const target = maintenanceItems.find((m) => m.id === itemId);
+    if (!target) return;
+
+    const nextStageIndex = target.stageIndex + direction;
+    if (nextStageIndex < 0) return;
+
+    // Completing the final stage returns the kebaya to Available / Ready di Rak
+    if (nextStageIndex >= MAINTENANCE_STAGES.length) {
+      setMaintenanceItems((prev) => prev.filter((m) => m.id !== itemId));
+      setKebayas((prev) =>
+        prev.map((k) => (k.id === target.kebayaId ? { ...k, status: 'Available' } : k))
+      );
+      showToast(`${target.code} (${target.name}) lolos QC & otomatis kembali Ready di Rak!`);
+      return;
+    }
+
+    setMaintenanceItems((prev) =>
+      prev.map((m) =>
+        m.id === itemId
+          ? {
+              ...m,
+              stageIndex: nextStageIndex,
+              note: MAINTENANCE_STAGES[nextStageIndex].defaultNote
+            }
+          : m
+      )
+    );
+    showToast(`${target.code} dipindahkan ke "${MAINTENANCE_STAGES[nextStageIndex].title}".`);
   };
 
   const handleAddKebaya = (newK) => {
     setKebayas([newK, ...kebayas]);
     showToast(`Kebaya baru ${newK.code} berhasil ditambahkan ke katalog!`);
+  };
+
+  const handleAddExpense = (newExpense) => {
+    setExpenses((prev) => [newExpense, ...prev]);
+    showToast(`Pengeluaran "${newExpense.description}" berhasil dicatat.`);
+  };
+
+  const handleDeleteExpense = (expenseId) => {
+    setExpenses((prev) => prev.filter((e) => e.id !== expenseId));
+    showToast('Catatan pengeluaran dihapus.');
   };
 
   // Find invoice booking object
@@ -264,6 +410,7 @@ export default function App() {
             <BookingModal
               kebaya={bookingKebaya}
               preselectedDate={bookingPreselectedDate}
+              studioConfig={studioConfig}
               onClose={() => {
                 setBookingKebaya(null);
                 setBookingPreselectedDate(null);
@@ -287,9 +434,13 @@ export default function App() {
             <DashboardView
               kebayas={kebayas}
               bookings={bookings}
+              expenses={expenses}
               notifications={notifications}
+              lateFeePerDay={studioConfig.lateFeePerDay}
               onNavigateToBookings={() => setActiveAdminPage('bookings')}
+              onNavigateToCalendar={() => setActiveAdminPage('rental-calendar')}
               onOpenBookingDetail={(b) => setActiveBookingDetail(b)}
+              onUpdateStatus={handleUpdateStatus}
               onOpenInvoice={(id) => setActiveInvoiceBookingId(id)}
             />
           )}
@@ -297,10 +448,11 @@ export default function App() {
           {activeAdminPage === 'bookings' && (
             <BookingListView
               bookings={bookings}
-              kebebaList={kebayas}
+              lateFeePerDay={studioConfig.lateFeePerDay}
               onOpenBookingDetail={(b) => setActiveBookingDetail(b)}
               onOpenInvoice={(id) => setActiveInvoiceBookingId(id)}
               onMarkAsPaid={handleMarkAsPaid}
+              onUpdateStatus={handleUpdateStatus}
               onNewBookingClick={() => {
                 setBookingKebaya(kebayas[0]);
                 setBookingPreselectedDate('2026-11-28');
@@ -332,27 +484,47 @@ export default function App() {
           )}
 
           {activeAdminPage === 'expenses' && (
-            <ExpenseView />
+            <ExpenseView
+              expenses={expenses}
+              onAddExpense={handleAddExpense}
+              onDeleteExpense={handleDeleteExpense}
+            />
           )}
 
-          {/* 10 Additional Realistic Admin Views matching all sidebar modules */}
+          {/* Admin Feature Modules */}
           {activeAdminPage === 'appointment-admin' && (
-            <AppointmentAdminView onNavigateToBookings={() => setActiveAdminPage('bookings')} />
+            <AppointmentAdminView />
           )}
 
           {activeAdminPage === 'rental-calendar' && (
             <RentalCalendarAdminView
               bookings={bookings}
+              lateFeePerDay={studioConfig.lateFeePerDay}
               onOpenBookingDetail={(b) => setActiveBookingDetail(b)}
+              onUpdateStatus={handleUpdateStatus}
+              onNewBookingClick={() => {
+                setBookingKebaya(kebayas[0]);
+                setBookingPreselectedDate(new Date().toISOString().split('T')[0]);
+              }}
             />
           )}
 
           {activeAdminPage === 'inventory' && (
-            <InventoryStatusView kebayas={kebayas} />
+            <InventoryStatusView
+              kebayas={kebayas}
+              bookings={bookings}
+              maintenanceItems={maintenanceItems}
+              stages={MAINTENANCE_STAGES}
+              onOpenMaintenance={() => setActiveAdminPage('maintenance')}
+            />
           )}
 
           {activeAdminPage === 'maintenance' && (
-            <MaintenanceLaundryView />
+            <MaintenanceLaundryView
+              stages={MAINTENANCE_STAGES}
+              items={maintenanceItems}
+              onMoveItem={handleMoveMaintenanceItem}
+            />
           )}
 
           {activeAdminPage === 'customers' && (
@@ -367,11 +539,11 @@ export default function App() {
           )}
 
           {activeAdminPage === 'bep-analysis' && (
-            <BepAnalysisView kebayas={kebayas} />
+            <BepAnalysisView kebayas={kebayas} bookings={bookings} />
           )}
 
           {activeAdminPage === 'reports' && (
-            <ReportsView />
+            <ReportsView bookings={bookings} expenses={expenses} />
           )}
 
           {activeAdminPage === 'logs' && (
@@ -390,6 +562,7 @@ export default function App() {
           {activeBookingDetail && (
             <BookingDetailModal
               booking={activeBookingDetail}
+              defaultLateFeeRate={studioConfig.lateFeePerDay}
               onClose={() => setActiveBookingDetail(null)}
               onOpenInvoice={(id) => {
                 setActiveInvoiceBookingId(id);
@@ -412,6 +585,7 @@ export default function App() {
             <BookingModal
               kebaya={bookingKebaya}
               preselectedDate={bookingPreselectedDate}
+              studioConfig={studioConfig}
               onClose={() => setBookingKebaya(null)}
               onBookingSuccess={handleBookingSuccess}
             />

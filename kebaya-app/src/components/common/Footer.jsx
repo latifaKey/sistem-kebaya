@@ -13,7 +13,7 @@ export function Footer({ studioConfig = STUDIO_CONFIG }) {
             <div className="flex items-center gap-3">
               <img
                 src="/images/logo_bywazu.png"
-                alt="Logo Bywazu Attire"
+                alt="Logo FlashKeyBaya"
                 className="w-10 h-10 object-contain rounded-full bg-white/10 p-1"
               />
               <h3 className="font-serif text-2xl font-bold tracking-wider text-white">

@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowRight, ShieldCheck, Heart, Award, CalendarDays, Sparkles } from 'lucide-react';
+import { ArrowRight, CalendarDays } from 'lucide-react';
 import { STUDIO_CONFIG } from '../../data/financialData';
 
 export function HeroBanner({ onExploreCatalog, onOpenAppointment, studioConfig = STUDIO_CONFIG }) {
@@ -34,7 +34,7 @@ export function HeroBanner({ onExploreCatalog, onOpenAppointment, studioConfig =
                 onClick={onExploreCatalog}
                 className="w-full sm:w-auto px-8 py-4 rounded-full btn-glass-primary font-semibold text-sm shadow-lg flex items-center justify-center gap-2 group cursor-pointer"
               >
-                <span>Jelajahi Katalog Bywazu</span>
+                <span>Jelajahi Katalog FlashKeyBaya</span>
                 <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
               </button>
 
@@ -47,7 +47,7 @@ export function HeroBanner({ onExploreCatalog, onOpenAppointment, studioConfig =
               </button>
             </div>
 
-            {/* Trust Badges matching Bywazu */}
+            {/* Trust Badges */}
             <div className="pt-6 grid grid-cols-3 gap-2 sm:gap-4 border-t border-rose-200/60 max-w-lg mx-auto lg:mx-0 text-left">
               <div>
                 <p className="font-serif text-xl sm:text-2xl font-bold text-[#7A1C30]">Free</p>
@@ -65,7 +65,7 @@ export function HeroBanner({ onExploreCatalog, onOpenAppointment, studioConfig =
 
           </div>
 
-          {/* Right Visual Column (Showcase Card with Bywazu Photography) */}
+          {/* Right Visual Column */}
           <div className="lg:col-span-5 relative flex justify-center">
             <div className="relative w-full max-w-md">
 
@@ -74,14 +74,14 @@ export function HeroBanner({ onExploreCatalog, onOpenAppointment, studioConfig =
                 <div className="relative aspect-4/5 overflow-hidden">
                   <img
                     src="/images/bywazu/bywazu_ariana_rose_pink.jpg"
-                    alt="Model Kebaya Ariana Rose Gold Bywazu Attire"
+                    alt="Model Kebaya Ariana Rose Gold FlashKeyBaya"
                     className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-700"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-stone-900/60 via-transparent to-transparent" />
 
                   {/* Floating Tags - Glass style */}
                   <div className="absolute top-4 left-4 btn-glass px-3 py-1 rounded-full text-[11px] font-semibold text-[#7A1C30] tracking-wide uppercase">
-                    Bywazu Best-Seller
+                    FlashKeyBaya Best-Seller
                   </div>
 
                   <div className="absolute bottom-4 left-4 right-4 text-white">

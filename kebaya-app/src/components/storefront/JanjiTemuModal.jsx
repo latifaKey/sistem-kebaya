@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Calendar, Clock, MapPin, User, Phone, CheckCircle2, ShieldCheck, Send, CalendarCheck } from 'lucide-react';
+import { MapPin, CheckCircle2, ShieldCheck, Send } from 'lucide-react';
 import { STUDIO_CONFIG } from '../../data/financialData';
 import confetti from 'canvas-confetti';
 
@@ -30,7 +30,7 @@ export function JanjiTemuModal({ onClose }) {
 
   const getWaLink = () => {
     const text = encodeURIComponent(
-      `Halo Bywazu Attire,\nSaya ingin konfirmasi Jadwal Janji Temu Fitting Studio:\n\n` +
+      `Halo FlashKeyBaya,\nSaya ingin konfirmasi Jadwal Janji Temu Fitting Studio:\n\n` +
       `*Nama:* ${name}\n` +
       `*No WA:* ${phone}\n` +
       `*Tanggal Fitting:* ${date}\n` +
@@ -54,7 +54,7 @@ export function JanjiTemuModal({ onClose }) {
                 Jadwalkan Janji Temu Fitting Studio
               </h3>
               <p className="text-xs text-stone-500 mt-1">
-                Nikmati sesi fitting 1-on-1 eksklusif didampingi stylist busana kami di Home Studio Bywazu Attire Mojokerto. Bebas coba hingga 3 kebaya.
+                Nikmati sesi fitting 1-on-1 eksklusif didampingi stylist busana kami di Home Studio FlashKeyBaya Mojokerto. Bebas coba hingga 3 kebaya.
               </p>
             </div>
 
@@ -121,7 +121,7 @@ export function JanjiTemuModal({ onClose }) {
 
             <div className="bg-[#FAF6F7] p-3 rounded-xl border border-rose-100 flex items-center gap-2 text-xs text-stone-600">
               <MapPin className="w-4 h-4 text-[#7A1C30] flex-shrink-0" />
-              <span>Lokasi: {STUDIO_CONFIG.address} (Bywazu Attire Mojokerto)</span>
+              <span>Lokasi: {STUDIO_CONFIG.address} (FlashKeyBaya Mojokerto)</span>
             </div>
 
             <div className="flex gap-2 pt-2">
@@ -188,7 +188,7 @@ export function HowToRentView() {
     {
       num: "03",
       title: "Pengambilan & Fitting Akhir",
-      desc: "Kebaya dapat diambil di Studio Bywazu Mojokerto pada H-1 acara (atau dikirim H-2 untuk luar kota). Lakukan pelunasan sisa dan penyerahan jaminan KTP."
+      desc: "Kebaya dapat diambil di Studio FlashKeyBaya Mojokerto pada H-1 acara (atau dikirim H-2 untuk luar kota). Lakukan pelunasan sisa dan penyerahan jaminan KTP."
     },
     {
       num: "04",

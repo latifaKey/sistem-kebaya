@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Plus, Search, Filter, Sparkles, Check, Edit2, AlertCircle } from 'lucide-react';
+import { Plus, Search } from 'lucide-react';
 import { CATEGORIES } from '../../data/kebayaData';
 
 export function KebayaCatalogAdmin({ kebayas, onToggleStatus, onAddKebaya }) {
@@ -8,7 +8,7 @@ export function KebayaCatalogAdmin({ kebayas, onToggleStatus, onAddKebaya }) {
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
 
   // New kebaya form
-  const [code, setCode] = useState('BWZ-13');
+  const [code, setCode] = useState('FKB-13');
   const [name, setName] = useState('');
   const [category, setCategory] = useState('Wisuda');
   const [color, setColor] = useState('Emerald Green');

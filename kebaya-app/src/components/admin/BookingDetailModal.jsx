@@ -3,29 +3,30 @@ import {
   X,
   Phone,
   Ruler,
-  Calendar,
   CheckCircle2,
   FileText,
   Send,
   Trash2,
-  Edit,
-  DollarSign,
-  AlertCircle
+  AlertTriangle
 } from 'lucide-react';
 import { STUDIO_CONFIG } from '../../data/financialData';
+import { BOOKING_STATUS_OPTIONS, DEFAULT_LATE_FEE_PER_DAY, getOverdueInfo } from '../../utils/rentalStatus';
+import { StatusDropdown } from './StatusDropdown';
 
 export function BookingDetailModal({
   booking,
+  defaultLateFeeRate,
   onClose,
   onOpenInvoice,
   onUpdateStatus,
   onMarkAsPaid,
   onDeleteBooking
 }) {
-  if (!booking) return null;
-
   const [isEditingSizes, setIsEditingSizes] = useState(false);
-  const [sizes, setSizes] = useState(booking.measurements || {
+  const [lateFeeRate, setLateFeeRate] = useState(
+    defaultLateFeeRate ?? DEFAULT_LATE_FEE_PER_DAY
+  );
+  const [sizes, setSizes] = useState(booking?.measurements || {
     lingkarDada: '96 cm',
     lingkarPinggang: '74 cm',
     lingkarPinggul: '98 cm',
@@ -36,7 +37,10 @@ export function BookingDetailModal({
     ukuranKamisol: 'M'
   });
 
+  if (!booking) return null;
+
   const isPaid = booking.paymentStatus === 'PAID';
+  const overdue = getOverdueInfo(booking, lateFeeRate);
 
   const getWaChatLink = () => {
     const text = encodeURIComponent(
@@ -47,24 +51,39 @@ export function BookingDetailModal({
     return `https://api.whatsapp.com/send?phone=${booking.phone}&text=${text}`;
   };
 
+  const getWaOverdueLink = () => {
+    const text = encodeURIComponent(
+      `Halo Kak ${booking.customerName},\nDari ${STUDIO_CONFIG.name} Mojokerto ingin mengingatkan bahwa masa sewa kebaya *${booking.kebayaName} (${booking.kebayaId})* untuk kode booking *${booking.id}* sudah melewati batas pengembalian (${booking.returnDate}).\n\n` +
+      `• Keterlambatan: *${overdue.daysLate} hari*\n` +
+      `• Estimasi Denda (${overdue.daysLate} x Rp${overdue.ratePerDay.toLocaleString('id-ID')}): *Rp${overdue.lateFee.toLocaleString('id-ID')}*\n` +
+      `• Deposit Jaminan: Rp${overdue.deposit.toLocaleString('id-ID')}\n` +
+      (overdue.extraChargeAfterDeposit > 0
+        ? `• Kekurangan setelah potong deposit: *Rp${overdue.extraChargeAfterDeposit.toLocaleString('id-ID')}*\n\n`
+        : `• Sisa deposit yang dikembalikan: *Rp${overdue.depositRefund.toLocaleString('id-ID')}*\n\n`) +
+      `Mohon konfirmasi jadwal pengembaliannya ya Kak. Terima kasih!`
+    );
+    return `https://api.whatsapp.com/send?phone=${booking.phone}&text=${text}`;
+  };
+
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-stone-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 animate-fadeIn">
-      <div className="relative bg-white rounded-3xl max-w-3xl w-full p-6 sm:p-8 shadow-2xl border border-rose-100">
+    <div className="fixed inset-0 z-50 overflow-y-auto bg-stone-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-2 sm:p-6 animate-fadeIn">
+      <div className="relative bg-white rounded-3xl max-w-3xl w-full max-h-[92vh] overflow-y-auto p-5 sm:p-8 shadow-2xl border border-rose-100">
         
         {/* Close Button */}
         <button
           onClick={onClose}
-          className="absolute top-4 right-4 w-9 h-9 rounded-full bg-stone-100 flex items-center justify-center text-stone-500 hover:text-stone-900 transition-colors"
+          className="absolute top-4 right-4 w-9 h-9 rounded-full bg-stone-100 flex items-center justify-center text-stone-500 hover:text-stone-900 transition-colors cursor-pointer"
+          aria-label="Tutup modal"
         >
           <X className="w-5 h-5" />
         </button>
 
-        {/* Modal Header directly matching frame 07 */}
-        <div className="flex items-center gap-3 border-b border-rose-100 pb-4 mb-6">
-          <h3 className="font-serif text-2xl font-bold text-stone-900">
+        {/* Modal Header */}
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3 border-b border-rose-100 pb-4 mb-5 pr-10">
+          <h3 className="font-serif text-xl sm:text-2xl font-bold text-stone-900">
             {booking.id} &mdash; {booking.kebayaId}
           </h3>
-          <span className="px-3 py-1 rounded-full text-xs font-semibold bg-rose-100 text-[#7A1C30]">
+          <span className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-rose-100 text-[#7A1C30]">
             {booking.rentalType}
           </span>
         </div>
@@ -107,11 +126,15 @@ export function BookingDetailModal({
               <span className="font-bold text-stone-900">{booking.returnDate}</span>
             </div>
 
-            <div className="flex justify-between items-center pt-1 border-t border-stone-200">
+            <div className="flex justify-between items-center pt-1 border-t border-stone-200 gap-2">
               <span className="text-stone-500">Status Sewa:</span>
-              <span className="px-2.5 py-0.5 rounded-full font-bold uppercase text-[10px] bg-purple-100 text-purple-800">
-                {booking.status}
-              </span>
+              <StatusDropdown
+                value={booking.status}
+                options={BOOKING_STATUS_OPTIONS}
+                onChange={(nextStatus) => onUpdateStatus(booking.id, nextStatus)}
+                compact
+                ariaLabel="Ubah status sewa"
+              />
             </div>
           </div>
 
@@ -160,6 +183,91 @@ export function BookingDetailModal({
           </div>
 
         </div>
+
+        {/* Overdue Warning & Late-Fee Calculator (auto-shown if Rented past returnDate) */}
+        {overdue.isOverdue && (
+          <div className="bg-red-50/90 border border-red-200 rounded-2xl p-4 mb-6 space-y-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-red-700">
+                <AlertTriangle className="w-4 h-4 flex-shrink-0" />
+                <div>
+                  <p className="text-xs font-bold">
+                    Terlambat Kembali +{overdue.daysLate} Hari
+                  </p>
+                  <p className="text-[11px] opacity-85">
+                    Batas kembali: {booking.returnDate} — kebaya masih berstatus Sudah Diambil (Rented)
+                  </p>
+                </div>
+              </div>
+
+              <a
+                href={getWaOverdueLink()}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white hover:bg-red-100/60 text-red-700 border border-red-200 text-[11px] font-bold transition-colors flex-shrink-0"
+              >
+                <Send className="w-3.5 h-3.5" />
+                <span>Ingatkan via WA</span>
+              </a>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-red-200/70 text-xs">
+              <div>
+                <label className="block text-[10.5px] font-semibold text-red-700/80 mb-1">
+                  Tarif Denda / Hari (Rp)
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  step={10000}
+                  value={lateFeeRate}
+                  onChange={(e) => setLateFeeRate(Math.max(0, Number(e.target.value) || 0))}
+                  className="w-full px-2.5 py-1.5 rounded-xl bg-white border border-red-200 text-stone-900 font-semibold text-xs outline-hidden focus:border-red-400"
+                />
+              </div>
+
+              <div className="bg-white/80 rounded-xl p-2.5 border border-red-200/60">
+                <span className="block text-[10px] font-semibold text-stone-500">
+                  Total Denda ({overdue.daysLate} hr)
+                </span>
+                <strong className="text-sm font-bold text-red-700">
+                  Rp{overdue.lateFee.toLocaleString('id-ID')}
+                </strong>
+                <span className="block text-[10px] text-stone-500 mt-0.5">
+                  Deposit: Rp{overdue.deposit.toLocaleString('id-ID')}
+                </span>
+              </div>
+
+              <div className="bg-white/80 rounded-xl p-2.5 border border-red-200/60">
+                {overdue.extraChargeAfterDeposit > 0 ? (
+                  <>
+                    <span className="block text-[10px] font-semibold text-red-700">
+                      Kurang Bayar (Potong Deposit)
+                    </span>
+                    <strong className="text-sm font-bold text-red-700">
+                      Rp{overdue.extraChargeAfterDeposit.toLocaleString('id-ID')}
+                    </strong>
+                    <span className="block text-[10px] text-stone-500 mt-0.5">
+                      Deposit terpakai penuh
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <span className="block text-[10px] font-semibold text-emerald-700">
+                      Sisa Deposit Dikembalikan
+                    </span>
+                    <strong className="text-sm font-bold text-emerald-700">
+                      Rp{overdue.depositRefund.toLocaleString('id-ID')}
+                    </strong>
+                    <span className="block text-[10px] text-stone-500 mt-0.5">
+                      Denda tercover deposit
+                    </span>
+                  </>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Detail Ukuran & Catatan Fitting (Tanggal Sewa Ini) matching frame 07 */}
         <div className="bg-white rounded-2xl p-4 border border-[#ECD9DF] shadow-xs mb-6">
@@ -259,7 +367,7 @@ export function BookingDetailModal({
           {booking.status === 'Reserved' && (
             <button
               onClick={() => onUpdateStatus(booking.id, 'Rented')}
-              className="px-4 py-2.5 rounded-full bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs uppercase shadow-xs transition-colors"
+              className="px-4 py-2 rounded-full bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200 font-semibold text-xs transition-colors cursor-pointer"
             >
               Tandai Diambil (&rarr; Rented)
             </button>
@@ -268,17 +376,17 @@ export function BookingDetailModal({
           {booking.status === 'Rented' && (
             <button
               onClick={() => onUpdateStatus(booking.id, 'Completed')}
-              className="px-4 py-2.5 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs uppercase shadow-xs transition-colors"
+              className="px-4 py-2 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-semibold text-xs transition-colors cursor-pointer"
             >
-              Tandai Kembali (&rarr; Completed)
+              Tandai Kembali (&rarr; Selesai)
             </button>
           )}
 
-          {/* Tandai Lunas (Green button) */}
+          {/* Tandai Lunas */}
           {!isPaid && (
             <button
               onClick={() => onMarkAsPaid(booking.id)}
-              className="px-4 py-2.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs transition-colors flex items-center gap-1.5"
+              className="px-4 py-2 rounded-full bg-[#FAF0F3] hover:bg-[#F3DCE3] text-[#7A1C30] border border-[#E5C3CE] font-semibold text-xs transition-colors flex items-center gap-1.5 cursor-pointer"
             >
               <CheckCircle2 className="w-4 h-4" />
               <span>Tandai Lunas (Rp{booking.remainingAmount.toLocaleString('id-ID')})</span>
@@ -288,7 +396,7 @@ export function BookingDetailModal({
           {/* Lihat Invoice */}
           <button
             onClick={() => onOpenInvoice(booking.id)}
-            className="px-4 py-2.5 rounded-full border border-stone-300 hover:bg-stone-50 text-stone-700 font-semibold text-xs transition-colors flex items-center gap-1.5"
+            className="px-4 py-2 rounded-full border border-stone-200 hover:bg-stone-50 text-stone-700 font-semibold text-xs transition-colors flex items-center gap-1.5 cursor-pointer"
           >
             <FileText className="w-4 h-4" />
             <span>Lihat Invoice</span>
@@ -299,7 +407,7 @@ export function BookingDetailModal({
             href={getWaChatLink()}
             target="_blank"
             rel="noreferrer"
-            className="px-4 py-2.5 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 font-semibold text-xs transition-colors flex items-center gap-1.5"
+            className="px-4 py-2 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-semibold text-xs transition-colors flex items-center gap-1.5"
           >
             <Send className="w-4 h-4 text-emerald-600" />
             <span>Kirim WhatsApp</span>
@@ -313,7 +421,7 @@ export function BookingDetailModal({
                 onClose();
               }
             }}
-            className="px-3.5 py-2.5 rounded-full bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold ml-auto transition-colors flex items-center gap-1"
+            className="px-3.5 py-2 rounded-full bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200/80 text-xs font-semibold ml-auto transition-colors flex items-center gap-1 cursor-pointer"
           >
             <Trash2 className="w-3.5 h-3.5" />
             <span>Hapus</span>

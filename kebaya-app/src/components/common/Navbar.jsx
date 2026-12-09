@@ -14,7 +14,7 @@ export function Navbar({ activeTab, setActiveTab, currentMode, setCurrentMode, s
   return (
     <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-stone-200/80 shadow-2xs">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-20">
+        <div className="flex items-center justify-between h-16 sm:h-20 gap-2">
           
           {/* Brand Logo & Name (Left) */}
           <div 
@@ -22,20 +22,20 @@ export function Navbar({ activeTab, setActiveTab, currentMode, setCurrentMode, s
               if (currentMode !== 'client') setCurrentMode('client');
               setActiveTab('catalog');
             }}
-            className="cursor-pointer group flex items-center gap-3.5 select-none"
+            className="cursor-pointer group flex items-center gap-2.5 sm:gap-3.5 select-none min-w-0"
           >
-            <div className="relative">
+            <div className="relative flex-shrink-0">
               <img 
                 src="/images/logo_bywazu.png" 
-                alt="Bywazu Attire" 
-                className="w-12 h-12 rounded-full object-cover ring-1 ring-stone-200/80 shadow-xs group-hover:scale-105 transition-transform bg-[#F4F0EB]"
+                alt="FlashKeyBaya" 
+                className="w-9 h-9 sm:w-12 sm:h-12 rounded-full object-cover ring-1 ring-stone-200/80 shadow-xs group-hover:scale-105 transition-transform bg-[#F4F0EB]"
               />
             </div>
-            <div className="flex flex-col">
-              <span className="font-serif text-2xl sm:text-[26px] font-semibold tracking-wider text-stone-900 group-hover:text-[#7A1C30] transition-colors leading-none">
+            <div className="flex flex-col min-w-0">
+              <span className="font-serif text-xl sm:text-[26px] font-semibold tracking-wider text-stone-900 group-hover:text-[#7A1C30] transition-colors leading-none truncate">
                 {studioConfig.name}
               </span>
-              <span className="text-[9px] tracking-[0.26em] uppercase text-stone-400 font-sans font-medium mt-1">
+              <span className="hidden sm:block text-[9px] tracking-[0.22em] uppercase text-stone-400 font-sans font-medium mt-1 truncate">
                 {studioConfig.tagline}
               </span>
             </div>
@@ -74,16 +74,16 @@ export function Navbar({ activeTab, setActiveTab, currentMode, setCurrentMode, s
           )}
 
           {/* Right Area - Obvious Studio Admin Switch */}
-          <div className="flex items-center space-x-2.5 sm:space-x-3">
+          <div className="flex items-center gap-1.5 sm:gap-3 flex-shrink-0">
             
             {/* Clear & Obvious Studio Admin Button */}
             <button
               onClick={() => setCurrentMode('admin')}
-              className="btn-glass px-4 py-2 rounded-full text-xs font-semibold text-stone-700 hover:text-[#7A1C30] flex items-center gap-1.5 border border-stone-200/90 shadow-2xs hover:shadow-xs transition-all cursor-pointer group"
+              className="btn-glass px-3 sm:px-4 py-1.5 sm:py-2 rounded-full text-xs font-semibold text-stone-700 hover:text-[#7A1C30] flex items-center gap-1.5 border border-stone-200/90 shadow-2xs hover:shadow-xs transition-all cursor-pointer group whitespace-nowrap"
               title="Beralih ke Dashboard Web Admin Studio"
             >
-              <ShieldCheck className="w-4 h-4 text-[#7A1C30] group-hover:scale-110 transition-transform" />
-              <span>Studio Admin</span>
+              <ShieldCheck className="w-4 h-4 text-[#7A1C30] group-hover:scale-110 transition-transform flex-shrink-0" />
+              <span><span className="hidden sm:inline">Studio </span>Admin</span>
             </button>
 
             {/* Mobile Hamburger Toggle */}
