@@ -8,6 +8,19 @@ import {
 import { BOOKING_STATUS_OPTIONS, getOverdueInfo } from '../../utils/rentalStatus';
 import { StatusDropdown } from './StatusDropdown';
 
+function getBookingPayBadge(paymentStatus) {
+  if (paymentStatus === 'PAID') {
+    return { label: 'LUNAS', cls: 'bg-emerald-50 text-emerald-800 border border-emerald-200' };
+  }
+  if (paymentStatus === 'WAITING_VERIFICATION') {
+    return { label: 'Verif Bukti', cls: 'bg-amber-50 text-amber-800 border border-amber-200' };
+  }
+  if (paymentStatus === 'UNPAID') {
+    return { label: 'Belum DP', cls: 'bg-stone-100 text-stone-700 border border-stone-200' };
+  }
+  return { label: paymentStatus || 'DP', cls: 'bg-rose-50 text-rose-800 border border-rose-200' };
+}
+
 export function BookingListView({
   bookings,
   lateFeePerDay,
@@ -138,10 +151,8 @@ export function BookingListView({
                     }`}>
                       {isLuarKota ? 'Luar Kota' : 'Studio'}
                     </span>
-                    <span className={`px-2 py-0.5 rounded-md text-[9.5px] font-bold ${
-                      isPaid ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'
-                    }`}>
-                      {b.paymentStatus}
+                    <span className={`px-2 py-0.5 rounded-md text-[9.5px] font-bold ${getBookingPayBadge(b.paymentStatus).cls}`}>
+                      {getBookingPayBadge(b.paymentStatus).label}
                     </span>
                   </div>
                   <p className="font-bold text-stone-900 text-sm mt-1 truncate">{b.customerName}</p>
@@ -324,11 +335,9 @@ export function BookingListView({
                     </td>
 
                     {/* Payment Badge */}
-                    <td className="py-3.5 px-3 text-center">
-                      <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold ${
-                        isPaid ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'
-                      }`}>
-                        {b.paymentStatus}
+                    <td className="py-3.5 px-3 text-center whitespace-nowrap">
+                      <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold ${getBookingPayBadge(b.paymentStatus).cls}`}>
+                        {getBookingPayBadge(b.paymentStatus).label}
                       </span>
                     </td>
 

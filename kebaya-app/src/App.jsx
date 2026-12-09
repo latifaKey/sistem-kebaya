@@ -9,7 +9,8 @@ import { HeroBanner } from './components/storefront/HeroBanner';
 import { CatalogView } from './components/storefront/CatalogView';
 import { ProductDetailModal } from './components/storefront/ProductDetailModal';
 import { BookingModal } from './components/storefront/BookingModal';
-import { JanjiTemuModal, HowToRentView } from './components/storefront/JanjiTemuModal';
+import { JanjiTemuModal } from './components/storefront/JanjiTemuModal';
+import { HowToRentView } from './components/storefront/HowToRentView';
 
 // Admin Backoffice components (FlashKeyBaya Studio Backoffice)
 import { AdminLayout } from './components/admin/AdminLayout';
@@ -36,7 +37,7 @@ import { SettingsView } from './components/admin/SettingsView';
 // Data
 import { INITIAL_KEBAYA_LIST } from './data/kebayaData';
 import { INITIAL_APPOINTMENTS, INITIAL_BOOKINGS } from './data/bookingsData';
-import { INITIAL_EXPENSES, STUDIO_CONFIG } from './data/financialData';
+import { INITIAL_EXPENSES, INITIAL_PAYMENTS, STUDIO_CONFIG } from './data/financialData';
 import { getOverdueInfo } from './utils/rentalStatus';
 
 // Maintenance workflow stages shared across App, Inventaris, and Maintenance board
@@ -107,6 +108,7 @@ export default function App() {
     }
   });
   const [expenses, setExpenses] = useState(INITIAL_EXPENSES);
+  const [payments, setPayments] = useState(INITIAL_PAYMENTS);
   const [maintenanceItems, setMaintenanceItems] = useState(() =>
     createInitialMaintenance(INITIAL_KEBAYA_LIST)
   );
@@ -377,6 +379,92 @@ export default function App() {
     showToast(`Koleksi ${target ? `${target.code || target.id} (${target.name})` : kebayaId} telah dihapus.`);
   };
 
+  const handleSubmitPaymentProof = (bookingId, proofPayload) => {
+    const paymentEntry = {
+      id: `PAY-${Date.now().toString().slice(-5)}`,
+      date: new Date().toLocaleDateString('id-ID', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric'
+      }),
+      bookingId,
+      customerName: proofPayload.customerName,
+      isLuarKota: Boolean(proofPayload.isLuarKota),
+      type: proofPayload.type || 'DP',
+      method: proofPayload.method || 'Transfer Bank',
+      amount: proofPayload.amount || 0,
+      shippingFee: proofPayload.shippingFee || 0,
+      status: 'PENDING',
+      proofImage: proofPayload.proofImage,
+      senderNote: proofPayload.senderNote || ''
+    };
+
+    setPayments((prev) => [paymentEntry, ...prev]);
+    setBookings((prev) =>
+      prev.map((b) =>
+        b.id === bookingId
+          ? {
+              ...b,
+              paymentStatus: 'WAITING_VERIFICATION',
+              paymentProof: paymentEntry.proofImage
+            }
+          : b
+      )
+    );
+    showToast(`Bukti pembayaran ${bookingId} diterima & menunggu verifikasi Admin!`);
+  };
+
+  const handleAddPayment = (newEntry) => {
+    setPayments((prev) => [newEntry, ...prev]);
+    showToast(`Pembayaran ${newEntry.bookingId} sebesar Rp${newEntry.amount.toLocaleString('id-ID')} dicatat.`);
+  };
+
+  const handleVerifyPayment = (paymentId) => {
+    const target = payments.find((p) => p.id === paymentId);
+    if (!target) return;
+
+    setPayments((prev) =>
+      prev.map((p) => (p.id === paymentId ? { ...p, status: 'PAID' } : p))
+    );
+
+    setBookings((prev) =>
+      prev.map((b) => {
+        if (b.id !== target.bookingId) return b;
+        const nextPaid = Math.min(b.totalPrice, (b.paidAmount || 0) + (target.amount || 0));
+        const nextRem = Math.max(0, b.totalPrice - nextPaid);
+        return {
+          ...b,
+          paidAmount: nextPaid,
+          remainingAmount: nextRem,
+          paymentStatus: nextRem <= 0 ? 'PAID' : 'DP'
+        };
+      })
+    );
+
+    showToast(`Pembayaran ${target.bookingId} (${target.customerName}) berhasil diverifikasi!`);
+  };
+
+  const handleRejectPayment = (paymentId) => {
+    const target = payments.find((p) => p.id === paymentId);
+    if (!target) return;
+
+    setPayments((prev) =>
+      prev.map((p) => (p.id === paymentId ? { ...p, status: 'REJECTED' } : p))
+    );
+
+    setBookings((prev) =>
+      prev.map((b) => {
+        if (b.id !== target.bookingId) return b;
+        return {
+          ...b,
+          paymentStatus: (b.paidAmount || 0) > 0 ? 'DP' : 'UNPAID'
+        };
+      })
+    );
+
+    showToast(`Bukti pembayaran ${target.bookingId} ditolak. Silakan hubungi customer.`);
+  };
+
   const handleAddExpense = (newExpense) => {
     setExpenses((prev) => [newExpense, ...prev]);
     showToast(`Pengeluaran "${newExpense.description}" berhasil dicatat.`);
@@ -390,9 +478,10 @@ export default function App() {
   // Find invoice booking object
   const activeInvoiceBooking = bookings.find(b => b.id === activeInvoiceBookingId);
 
-  // Live alert count for sidebar badge (overdue + unpaid + maintenance + custom urgent)
+  // Live alert count for sidebar badge (overdue + pending proofs + unpaid + maintenance + custom urgent)
   const liveAlertCount =
     bookings.filter((b) => getOverdueInfo(b, studioConfig.lateFeePerDay).isOverdue).length +
+    payments.filter((p) => p.status === 'PENDING').length +
     bookings.filter((b) => b.status !== 'Cancelled' && b.paymentStatus !== 'PAID' && (b.remainingAmount || 0) > 0).length +
     maintenanceItems.length +
     notifications.filter((n) => n.urgent).length;
@@ -410,6 +499,14 @@ export default function App() {
           bookingId: b.id
         };
       }),
+    ...payments
+      .filter((p) => p.status === 'PENDING')
+      .map((p) => ({
+        id: `dash-proof-${p.id}`,
+        message: `Bukti transfer ${p.customerName} (${p.bookingId}) sebesar Rp${p.amount.toLocaleString('id-ID')} menunggu verifikasi.`,
+        date: p.date,
+        bookingId: p.bookingId
+      })),
     ...bookings
       .filter((b) => b.status !== 'Cancelled' && b.paymentStatus !== 'PAID' && (b.remainingAmount || 0) > 0)
       .map((b) => ({
@@ -475,7 +572,7 @@ export default function App() {
             )}
 
             {activeClientTab === 'terms' && (
-              <HowToRentView />
+              <HowToRentView studioConfig={studioConfig} />
             )}
           </main>
 
@@ -530,6 +627,7 @@ export default function App() {
                 setBookingPreselectedEndDate(null);
               }}
               onBookingSuccess={handleBookingSuccess}
+              onSubmitPaymentProof={handleSubmitPaymentProof}
             />
           )}
         </>
@@ -577,6 +675,7 @@ export default function App() {
           {activeAdminPage === 'notifications' && (
             <NotificationCenter
               bookings={bookings}
+              payments={payments}
               maintenanceItems={maintenanceItems}
               stages={MAINTENANCE_STAGES}
               customNotifications={notifications}
@@ -584,6 +683,7 @@ export default function App() {
               onOpenInvoice={(id) => setActiveInvoiceBookingId(id)}
               onOpenBookingDetail={(b) => setActiveBookingDetail(b)}
               onOpenMaintenance={() => setActiveAdminPage('maintenance')}
+              onOpenPayments={() => setActiveAdminPage('payments')}
             />
           )}
 
@@ -602,7 +702,14 @@ export default function App() {
           )}
 
           {activeAdminPage === 'payments' && (
-            <PaymentView onOpenInvoice={(id) => setActiveInvoiceBookingId(id)} />
+            <PaymentView
+              payments={payments}
+              studioConfig={studioConfig}
+              onAddPayment={handleAddPayment}
+              onVerifyPayment={handleVerifyPayment}
+              onRejectPayment={handleRejectPayment}
+              onOpenInvoice={(id) => setActiveInvoiceBookingId(id)}
+            />
           )}
 
           {activeAdminPage === 'expenses' && (
@@ -718,6 +825,7 @@ export default function App() {
                 setBookingPreselectedEndDate(null);
               }}
               onBookingSuccess={handleBookingSuccess}
+              onSubmitPaymentProof={handleSubmitPaymentProof}
             />
           )}
         </AdminLayout>

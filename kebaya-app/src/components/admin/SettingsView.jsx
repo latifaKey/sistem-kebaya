@@ -10,7 +10,9 @@ import {
   Plus,
   Trash2,
   Save,
-  Sparkles
+  Sparkles,
+  Upload,
+  QrCode
 } from 'lucide-react';
 import { STUDIO_CONFIG } from '../../data/financialData';
 
@@ -791,17 +793,92 @@ export function SettingsView({ studioConfig, onSaveConfig, onResetConfig }) {
                 </div>
               </div>
 
+              {/* QRIS Upload & Payment Note */}
+              <div className="pt-4 border-t border-stone-100 grid grid-cols-1 md:grid-cols-2 gap-5">
+                <div className="space-y-2.5">
+                  <label className="font-semibold text-stone-700 flex items-center gap-1.5">
+                    <QrCode className="w-3.5 h-3.5 text-[#7A1C30]" />
+                    <span>Gambar QRIS Studio (Opsional)</span>
+                  </label>
+                  <p className="text-[11px] text-stone-500">
+                    Jika diunggah, kode QRIS otomatis tampil di halaman pembayaran setelah customer reservasi &amp; di Panduan Sewa.
+                  </p>
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <label className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-rose-50 text-[#7A1C30] border border-rose-200 hover:bg-rose-100 font-semibold text-xs cursor-pointer transition-colors">
+                      <Upload className="w-3.5 h-3.5" />
+                      <span>{form.qrisImage ? 'Ganti Gambar QRIS' : 'Upload Gambar QRIS'}</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (!file) return;
+                          const reader = new FileReader();
+                          reader.onload = () => {
+                            if (typeof reader.result === 'string') {
+                              handleField('qrisImage', reader.result);
+                            }
+                          };
+                          reader.readAsDataURL(file);
+                          e.target.value = '';
+                        }}
+                      />
+                    </label>
+                    {form.qrisImage && (
+                      <button
+                        type="button"
+                        onClick={() => handleField('qrisImage', '')}
+                        className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-stone-100 text-stone-600 hover:text-red-600 border border-stone-200 text-xs font-medium cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        <span>Hapus QRIS</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                <div className="space-y-2.5">
+                  <label className="font-semibold text-stone-700 block">
+                    Catatan Instruksi Pembayaran
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={form.paymentNote || ''}
+                    onChange={(e) => handleField('paymentNote', e.target.value)}
+                    placeholder="Contoh: Transfer DP maksimal 1×24 jam setelah reservasi agar jadwal terkunci."
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 focus:border-[#7A1C30] outline-hidden text-xs"
+                  />
+                </div>
+              </div>
+
               {/* Preview Card */}
-              <div className="p-4 rounded-2xl bg-stone-50 border border-stone-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div className="p-4 rounded-2xl bg-stone-50 border border-stone-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                   <span className="text-[10px] font-bold uppercase tracking-widest text-stone-400">
-                    Pratinjau Info Transfer di Invoice
+                    Pratinjau Info Transfer di Website &amp; Invoice
                   </span>
                   <p className="font-serif font-bold text-base text-stone-900 mt-0.5">
                     {form.bankName || '-'} &bull; <span className="font-mono">{form.bankAccount || '-'}</span>
                   </p>
                   <p className="text-[11px] text-stone-500">a.n. {form.bankHolder || '-'}</p>
+                  {form.paymentNote && (
+                    <p className="text-[11px] text-stone-500 mt-1.5 italic">&ldquo;{form.paymentNote}&rdquo;</p>
+                  )}
                 </div>
+                {form.qrisImage && (
+                  <div className="flex items-center gap-3 bg-white p-2.5 rounded-xl border border-stone-200 self-start sm:self-auto">
+                    <img
+                      src={form.qrisImage}
+                      alt="Pratinjau QRIS Studio"
+                      className="w-20 h-20 object-contain rounded-lg border border-stone-100"
+                    />
+                    <div className="text-[10.5px] text-stone-600">
+                      <span className="font-bold text-emerald-700 block">QRIS Aktif</span>
+                      <span>Tampil di halaman bayar</span>
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
           )}

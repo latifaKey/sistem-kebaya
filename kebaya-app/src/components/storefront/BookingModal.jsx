@@ -1,5 +1,17 @@
 import React, { useState } from 'react';
-import { X, CheckCircle2, Ruler, Send, CalendarCheck } from 'lucide-react';
+import {
+  X,
+  CheckCircle2,
+  Ruler,
+  Send,
+  CalendarCheck,
+  Copy,
+  Check,
+  Upload,
+  CreditCard,
+  QrCode,
+  Clock
+} from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { STUDIO_CONFIG } from '../../data/financialData';
 
@@ -31,7 +43,8 @@ export function BookingModal({
   preselectedEndDate,
   studioConfig = STUDIO_CONFIG,
   onClose,
-  onBookingSuccess
+  onBookingSuccess,
+  onSubmitPaymentProof
 }) {
   const standardDays = Math.max(1, studioConfig.rentalDurationDays || 3);
 
@@ -55,6 +68,13 @@ export function BookingModal({
   const [ukuranKamisol, setUkuranKamisol] = useState('M');
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [generatedBooking, setGeneratedBooking] = useState(null);
+
+  // Payment step state (after reservation is created)
+  const [paymentMethod, setPaymentMethod] = useState('Transfer Bank');
+  const [copiedAccount, setCopiedAccount] = useState(false);
+  const [proofImage, setProofImage] = useState('');
+  const [senderNote, setSenderNote] = useState('');
+  const [proofSubmitted, setProofSubmitted] = useState(false);
 
   if (!kebaya) return null;
 
@@ -117,10 +137,11 @@ export function BookingModal({
       discount: 0,
       shippingFee,
       totalPrice,
-      paidAmount: dpAmount,
-      remainingAmount: sisaAmount,
+      dpRequired: dpAmount,
+      paidAmount: 0,
+      remainingAmount: totalPrice,
       status: 'Reserved',
-      paymentStatus: 'DP',
+      paymentStatus: 'UNPAID',
       ktpUploaded: true,
       measurements: {
         lingkarDada: `${lingkarDada} cm`,
@@ -151,9 +172,56 @@ export function BookingModal({
     onBookingSuccess(newBooking);
   };
 
+  const handleCopyAccount = () => {
+    const acc = (studioConfig.bankAccount || '').replace(/\s+/g, '');
+    if (!acc) return;
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(acc).catch(() => {});
+    }
+    setCopiedAccount(true);
+    setTimeout(() => setCopiedAccount(false), 2000);
+  };
+
+  const handleProofFileChange = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        setProofImage(reader.result);
+      }
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
+  };
+
+  const handleUploadProofSubmit = (e) => {
+    e.preventDefault();
+    if (!proofImage || !generatedBooking) return;
+    if (onSubmitPaymentProof) {
+      onSubmitPaymentProof(generatedBooking.id, {
+        bookingId: generatedBooking.id,
+        customerName: generatedBooking.customerName,
+        isLuarKota: generatedBooking.rentalType.includes('Luar Kota'),
+        type: 'DP',
+        method: paymentMethod,
+        amount: generatedBooking.dpRequired || dpAmount,
+        shippingFee: 0,
+        proofImage,
+        senderNote: senderNote.trim() || `${paymentMethod} oleh ${generatedBooking.customerName}`
+      });
+    }
+    setProofSubmitted(true);
+  };
+
   // WhatsApp formatted message link
   const getWhatsAppBookingLink = () => {
     if (!generatedBooking) return '#';
+    const dpTarget = generatedBooking.dpRequired || dpAmount;
+    const sisaTarget = Math.max(0, generatedBooking.totalPrice - dpTarget);
+    const statusLine = proofSubmitted
+      ? `Saya sudah mengunggah bukti transfer DP via website (${paymentMethod}). Mohon dibantu verifikasi ya!`
+      : `Saya akan segera transfer DP ke ${studioConfig.bankName} (${studioConfig.bankAccount}). Mohon dibantu konfirmasi ya!`;
     const text = encodeURIComponent(
       `Halo ${studioConfig.name},\nSaya ingin konfirmasi reservasi kebaya:\n\n` +
       `*Kode Booking:* ${generatedBooking.id}\n` +
@@ -164,11 +232,12 @@ export function BookingModal({
       `*Pengambilan:* ${generatedBooking.pickupDate}\n` +
       `*Pengembalian:* ${generatedBooking.returnDate}\n` +
       `*Total Tagihan:* Rp${generatedBooking.totalPrice.toLocaleString('id-ID')}\n` +
-      `*${dpLabelShort}:* Rp${generatedBooking.paidAmount.toLocaleString('id-ID')}\n` +
-      `*Sisa Pelunasan:* Rp${generatedBooking.remainingAmount.toLocaleString('id-ID')}\n\n` +
-      `Mohon info rekening pembayaran DP untuk kunci jadwal. Terima kasih!`
+      `*${dpLabelShort}:* Rp${dpTarget.toLocaleString('id-ID')}\n` +
+      `*Sisa Pelunasan:* Rp${sisaTarget.toLocaleString('id-ID')}\n\n` +
+      statusLine
     );
-    return `https://api.whatsapp.com/send?phone=${STUDIO_CONFIG.whatsappNumber}&text=${text}`;
+    const waPhone = studioConfig.whatsappNumber || STUDIO_CONFIG.whatsappNumber;
+    return `https://api.whatsapp.com/send?phone=${waPhone}&text=${text}`;
   };
 
   return (
@@ -411,64 +480,241 @@ export function BookingModal({
 
           </form>
         ) : (
-          /* Success Screen with WhatsApp Direct Link */
-          <div className="p-8 text-center space-y-5 animate-fadeIn">
-            <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto">
-              <CheckCircle2 className="w-10 h-10" />
-            </div>
-
-            <div>
-              <span className="text-xs uppercase font-bold tracking-widest text-[#7A1C30]">
+          /* Success & Online Payment Instruction + Proof Upload Screen */
+          <div className="p-5 sm:p-8 space-y-5 animate-fadeIn">
+            <div className="text-center">
+              <div className="w-14 h-14 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 flex items-center justify-center mx-auto mb-3">
+                <CheckCircle2 className="w-8 h-8" />
+              </div>
+              <span className="text-[11px] uppercase font-bold tracking-widest text-[#7A1C30]">
                 Reservasi Berhasil Dibuat
               </span>
-              <h3 className="font-serif text-3xl font-bold text-stone-900 mt-1">
-                Terima Kasih, {generatedBooking.customerName}!
+              <h3 className="font-serif text-2xl sm:text-3xl font-bold text-stone-900 mt-1">
+                Lanjutkan Pembayaran DP
               </h3>
-              <p className="text-sm text-stone-600 mt-2 max-w-md mx-auto">
-                Nomor Booking Anda adalah <strong className="text-[#7A1C30] font-mono text-base">{generatedBooking.id}</strong>. Data telah otomatis tersimpan ke sistem studio.
+              <p className="text-xs text-stone-600 mt-1.5 max-w-md mx-auto">
+                Nomor Booking Anda <strong className="text-[#7A1C30] font-mono text-sm">{generatedBooking.id}</strong> sudah tercatat. Transfer DP &amp; unggah bukti bayar di bawah ini untuk mengunci jadwal.
               </p>
             </div>
 
             {/* Quick Summary Card */}
-            <div className="bg-[#FAF6F7] rounded-2xl p-5 border border-rose-100 max-w-md mx-auto text-left text-xs space-y-2">
-              <div className="flex justify-between">
+            <div className="bg-[#FAF6F7] rounded-2xl p-4 border border-rose-100 text-xs space-y-1.5">
+              <div className="flex justify-between gap-2">
                 <span className="text-stone-500">Kebaya:</span>
-                <span className="font-bold text-stone-800">{generatedBooking.kebayaName}</span>
+                <span className="font-bold text-stone-800 text-right">{generatedBooking.kebayaName}</span>
               </div>
-              <div className="flex justify-between">
-                <span className="text-stone-500">Jadwal Ambil:</span>
-                <span className="font-semibold text-stone-800">{generatedBooking.pickupDate}</span>
+              <div className="flex justify-between gap-2">
+                <span className="text-stone-500">Periode Sewa:</span>
+                <span className="font-semibold text-stone-800">{startDate} s/d {endDate} ({durationDays} hr)</span>
               </div>
-              <div className="flex justify-between">
-                <span className="text-stone-500">Jadwal Kembali:</span>
-                <span className="font-semibold text-stone-800">{generatedBooking.returnDate}</span>
+              <div className="flex justify-between gap-2">
+                <span className="text-stone-500">Total Tagihan:</span>
+                <span className="font-semibold text-stone-800 tabular-nums">Rp{generatedBooking.totalPrice.toLocaleString('id-ID')}</span>
               </div>
-              <div className="flex justify-between border-t border-rose-200/60 pt-2 font-bold text-sm">
-                <span>DP yang Perlu Dibayar:</span>
-                <span className="text-[#7A1C30]">Rp{generatedBooking.paidAmount.toLocaleString('id-ID')}</span>
+              <div className="flex justify-between items-center border-t border-rose-200/60 pt-2 mt-1 font-bold text-sm">
+                <span>Nominal DP ({dpLabelShort}):</span>
+                <span className="text-[#7A1C30] tabular-nums">
+                  Rp{(generatedBooking.dpRequired || dpAmount).toLocaleString('id-ID')}
+                </span>
               </div>
             </div>
 
-            {/* Action buttons */}
-            <div className="flex flex-col sm:flex-row gap-3 justify-center max-w-md mx-auto pt-2">
+            {/* Official Studio Bank / QRIS Payment Box */}
+            <div className="bg-white rounded-2xl p-4 sm:p-5 border border-stone-200 space-y-3.5 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-bold text-stone-800 uppercase tracking-wider text-[11px] flex items-center gap-1.5">
+                  <CreditCard className="w-3.5 h-3.5 text-[#7A1C30]" />
+                  <span>Rekening Resmi {studioConfig.name}</span>
+                </span>
+                {studioConfig.qrisImage && (
+                  <div className="inline-flex rounded-xl border border-stone-200 bg-stone-50 p-0.5 text-[11px]">
+                    <button
+                      type="button"
+                      onClick={() => setPaymentMethod('Transfer Bank')}
+                      className={`px-2.5 py-1 rounded-lg font-semibold cursor-pointer transition-colors ${
+                        paymentMethod === 'Transfer Bank'
+                          ? 'bg-[#FAF0F3] text-[#7A1C30] border border-[#E5C3CE]'
+                          : 'text-stone-500 hover:text-stone-800'
+                      }`}
+                    >
+                      Transfer Bank
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPaymentMethod('QRIS')}
+                      className={`px-2.5 py-1 rounded-lg font-semibold cursor-pointer transition-colors ${
+                        paymentMethod === 'QRIS'
+                          ? 'bg-[#FAF0F3] text-[#7A1C30] border border-[#E5C3CE]'
+                          : 'text-stone-500 hover:text-stone-800'
+                      }`}
+                    >
+                      QRIS
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {paymentMethod === 'QRIS' && studioConfig.qrisImage ? (
+                <div className="flex flex-col items-center gap-2.5 p-4 rounded-xl bg-stone-50 border border-stone-200/80">
+                  <img
+                    src={studioConfig.qrisImage}
+                    alt="QRIS Studio"
+                    className="w-44 h-44 object-contain rounded-xl bg-white p-2 border border-stone-200"
+                  />
+                  <div className="text-center">
+                    <p className="font-bold text-stone-800 flex items-center justify-center gap-1">
+                      <QrCode className="w-3.5 h-3.5 text-[#7A1C30]" />
+                      <span>Scan QRIS a.n. {studioConfig.bankHolder}</span>
+                    </p>
+                    <p className="text-[11px] text-stone-500 mt-0.5">
+                      Nominal tepat: <strong className="text-[#7A1C30]">Rp{(generatedBooking.dpRequired || dpAmount).toLocaleString('id-ID')}</strong>
+                    </p>
+                  </div>
+                </div>
+              ) : (
+                <div className="p-3.5 rounded-xl bg-stone-50 border border-stone-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-stone-400 block">
+                      {studioConfig.bankName}
+                    </span>
+                    <p className="font-mono text-lg font-bold text-stone-900 tracking-wide mt-0.5">
+                      {studioConfig.bankAccount}
+                    </p>
+                    <p className="text-[11px] text-stone-500">
+                      a.n. <strong className="text-stone-700">{studioConfig.bankHolder}</strong>
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleCopyAccount}
+                    className={`px-3.5 py-2 rounded-xl text-[11px] font-semibold inline-flex items-center justify-center gap-1.5 border transition-colors cursor-pointer self-start sm:self-center ${
+                      copiedAccount
+                        ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                        : 'bg-white text-stone-700 border-stone-200 hover:border-[#7A1C30] hover:text-[#7A1C30]'
+                    }`}
+                  >
+                    {copiedAccount ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                    <span>{copiedAccount ? 'Tersalin!' : 'Salin No. Rek'}</span>
+                  </button>
+                </div>
+              )}
+
+              {studioConfig.paymentNote && (
+                <p className="text-[11px] text-stone-500 flex items-start gap-1.5">
+                  <Clock className="w-3.5 h-3.5 text-amber-600 flex-shrink-0 mt-0.5" />
+                  <span>{studioConfig.paymentNote}</span>
+                </p>
+              )}
+            </div>
+
+            {/* Direct Proof Upload Form */}
+            {!proofSubmitted ? (
+              <form
+                onSubmit={handleUploadProofSubmit}
+                className="bg-white rounded-2xl p-4 sm:p-5 border border-[#ECD9DF] space-y-3 text-xs"
+              >
+                <div>
+                  <h4 className="font-bold text-stone-900 text-xs uppercase tracking-wider">
+                    Upload Bukti Transfer (Verifikasi Admin)
+                  </h4>
+                  <p className="text-[11px] text-stone-500 mt-0.5">
+                    Unggah screenshot atau foto struk transfer Anda agar langsung masuk ke antrean verifikasi Admin Studio.
+                  </p>
+                </div>
+
+                {!proofImage ? (
+                  <label className="flex flex-col items-center justify-center gap-1.5 p-5 rounded-2xl border-2 border-dashed border-stone-200 hover:border-[#7A1C30]/50 bg-stone-50/70 cursor-pointer transition-colors text-center">
+                    <Upload className="w-5 h-5 text-[#7A1C30]" />
+                    <span className="font-semibold text-stone-700">Pilih Foto / Screenshot Bukti Bayar</span>
+                    <span className="text-[10.5px] text-stone-400">Format JPG, PNG, atau WEBP</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={handleProofFileChange}
+                    />
+                  </label>
+                ) : (
+                  <div className="flex items-center gap-3 p-3 rounded-xl bg-stone-50 border border-stone-200">
+                    <img
+                      src={proofImage}
+                      alt="Pratinjau Bukti Transfer"
+                      className="w-16 h-16 object-cover rounded-lg border border-stone-200 flex-shrink-0"
+                    />
+                    <div className="flex-1 min-w-0">
+                      <p className="font-semibold text-emerald-700">Foto bukti siap dikirim</p>
+                      <p className="text-[11px] text-stone-500">Metode: {paymentMethod}</p>
+                    </div>
+                    <label className="px-2.5 py-1.5 rounded-lg bg-white border border-stone-200 text-[11px] font-semibold text-stone-600 hover:text-[#7A1C30] cursor-pointer">
+                      Ganti
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={handleProofFileChange}
+                      />
+                    </label>
+                  </div>
+                )}
+
+                <div>
+                  <label className="block text-[11px] font-semibold text-stone-600 mb-1">
+                    Nama Pengirim / Catatan Transfer (Opsional)
+                  </label>
+                  <input
+                    type="text"
+                    value={senderNote}
+                    onChange={(e) => setSenderNote(e.target.value)}
+                    placeholder={`Contoh: Transfer BCA a.n. ${generatedBooking.customerName}`}
+                    className="w-full px-3 py-2 rounded-xl border border-stone-200 focus:border-[#7A1C30] outline-hidden text-xs"
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={!proofImage}
+                  className={`w-full py-3 rounded-full font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-all ${
+                    proofImage
+                      ? 'btn-glass-primary shadow-md cursor-pointer'
+                      : 'bg-stone-100 text-stone-400 border border-stone-200 cursor-not-allowed'
+                  }`}
+                >
+                  <Upload className="w-4 h-4" />
+                  <span>Kirim Bukti Pembayaran ke Admin</span>
+                </button>
+              </form>
+            ) : (
+              <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 flex items-start gap-3">
+                <CheckCircle2 className="w-5 h-5 text-emerald-700 flex-shrink-0 mt-0.5" />
+                <div>
+                  <p className="font-bold">Bukti Pembayaran Berhasil Dikirim!</p>
+                  <p className="text-emerald-800/90 mt-0.5 leading-relaxed">
+                    Bukti transfer Anda untuk booking <strong className="font-mono">{generatedBooking.id}</strong> sudah masuk ke sistem Admin dan sedang <strong>Menunggu Verifikasi</strong>.
+                  </p>
+                </div>
+              </div>
+            )}
+
+            {/* Action buttons (Soft Pastel WhatsApp + Close) */}
+            <div className="flex flex-col sm:flex-row gap-2.5 justify-center pt-1">
               <a
                 href={getWhatsAppBookingLink()}
                 target="_blank"
                 rel="noreferrer"
-                className="flex-1 py-3.5 px-6 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-md transition-all flex items-center justify-center gap-2"
+                className="flex-1 py-3 px-5 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-semibold text-xs transition-all flex items-center justify-center gap-2"
               >
-                <Send className="w-4 h-4" />
-                <span>Kirim Bukti ke WhatsApp Admin</span>
+                <Send className="w-3.5 h-3.5" />
+                <span>Konfirmasi ke WhatsApp Admin</span>
               </a>
 
               <button
+                type="button"
                 onClick={onClose}
-                className="py-3.5 px-6 rounded-full btn-glass text-stone-700 font-semibold text-sm transition-all cursor-pointer"
+                className="py-3 px-6 rounded-full btn-glass text-stone-700 font-semibold text-xs transition-all cursor-pointer"
               >
-                Tutup
+                Selesai &amp; Tutup
               </button>
             </div>
-
           </div>
         )}
 

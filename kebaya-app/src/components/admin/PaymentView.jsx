@@ -1,11 +1,50 @@
 import React, { useState } from 'react';
-import { Search, Plus, Wallet, Receipt, Truck } from 'lucide-react';
+import {
+  Search,
+  Plus,
+  Wallet,
+  Receipt,
+  Truck,
+  Clock,
+  CheckCircle2,
+  XCircle,
+  Eye,
+  X,
+  Image as ImageIcon
+} from 'lucide-react';
 import { INITIAL_PAYMENTS, STUDIO_CONFIG } from '../../data/financialData';
 
-export function PaymentView({ onOpenInvoice }) {
-  const [payments, setPayments] = useState(INITIAL_PAYMENTS);
+function getPaymentStatusMeta(status) {
+  if (status === 'PENDING') {
+    return {
+      label: 'Menunggu Verifikasi',
+      cls: 'bg-amber-50 text-amber-800 border border-amber-200'
+    };
+  }
+  if (status === 'REJECTED') {
+    return {
+      label: 'Ditolak',
+      cls: 'bg-red-50 text-red-700 border border-red-200'
+    };
+  }
+  return {
+    label: 'Terverifikasi',
+    cls: 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+  };
+}
+
+export function PaymentView({
+  payments = INITIAL_PAYMENTS,
+  studioConfig = STUDIO_CONFIG,
+  onAddPayment,
+  onVerifyPayment,
+  onRejectPayment,
+  onOpenInvoice
+}) {
   const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('ALL');
   const [isRecordModalOpen, setIsRecordModalOpen] = useState(false);
+  const [previewPayment, setPreviewPayment] = useState(null);
 
   // New payment form state
   const [newCust, setNewCust] = useState('');
@@ -15,29 +54,38 @@ export function PaymentView({ onOpenInvoice }) {
   const [isLuarKota, setIsLuarKota] = useState(false);
   const [newShipping, setNewShipping] = useState('0');
 
+  const pendingPayments = payments.filter((p) => p.status === 'PENDING');
+  const verifiedPayments = payments.filter((p) => p.status === 'PAID');
+
   const filtered = payments.filter((p) => {
+    if (statusFilter === 'PENDING' && p.status !== 'PENDING') return false;
+    if (statusFilter === 'PAID' && p.status !== 'PAID') return false;
     const q = search.trim().toLowerCase();
     if (!q) return true;
     return (
       p.customerName.toLowerCase().includes(q) ||
       p.bookingId.toLowerCase().includes(q) ||
       p.type.toLowerCase().includes(q) ||
+      (p.method || '').toLowerCase().includes(q) ||
       String(p.amount).includes(q)
     );
   });
 
-  // Honest totals derived directly from recorded rows
-  const totalNominalAll = payments.reduce((sum, p) => sum + (p.amount || 0), 0);
-  const totalOngkirAll = payments.reduce((sum, p) => sum + (p.shippingFee || 0), 0);
+  // Honest totals derived strictly from verified (PAID) rows
+  const totalNominalAll = verifiedPayments.reduce((sum, p) => sum + (p.amount || 0), 0);
+  const totalOngkirAll = verifiedPayments.reduce((sum, p) => sum + (p.shippingFee || 0), 0);
   const totalPenerimaanAll = totalNominalAll + totalOngkirAll;
-  const luarKotaCount = payments.filter((p) => p.isLuarKota || (p.shippingFee || 0) > 0).length;
+  const luarKotaCount = verifiedPayments.filter((p) => p.isLuarKota || (p.shippingFee || 0) > 0).length;
 
-  const filteredNominal = filtered.reduce((sum, p) => sum + (p.amount || 0), 0);
-  const filteredOngkir = filtered.reduce((sum, p) => sum + (p.shippingFee || 0), 0);
+  const filteredVerified = filtered.filter((p) => p.status === 'PAID');
+  const filteredNominal = filteredVerified.reduce((sum, p) => sum + (p.amount || 0), 0);
+  const filteredOngkir = filteredVerified.reduce((sum, p) => sum + (p.shippingFee || 0), 0);
 
   const previewAmount = parseInt(newAmount, 10) || 0;
   const previewShipping = isLuarKota ? (parseInt(newShipping, 10) || 0) : 0;
   const previewTotal = previewAmount + previewShipping;
+
+  const waNumber = studioConfig?.whatsappNumber || STUDIO_CONFIG.whatsappNumber;
 
   const handleToggleLuarKota = (nextVal) => {
     setIsLuarKota(nextVal);
@@ -59,12 +107,15 @@ export function PaymentView({ onOpenInvoice }) {
       customerName: newCust.trim(),
       isLuarKota,
       type: newType,
+      method: 'Manual Admin',
       amount: previewAmount,
       shippingFee: previewShipping,
       status: 'PAID'
     };
 
-    setPayments([newEntry, ...payments]);
+    if (onAddPayment) {
+      onAddPayment(newEntry);
+    }
     setIsRecordModalOpen(false);
     setNewCust('');
     setNewBookingId('');
@@ -111,7 +162,7 @@ export function PaymentView({ onOpenInvoice }) {
             Rp{totalPenerimaanAll.toLocaleString('id-ID')}
           </p>
           <p className="text-[11px] text-stone-500 mt-1">
-            Gabungan nominal sewa + ongkir ({payments.length} pembayaran)
+            Gabungan sewa + ongkir terverifikasi ({verifiedPayments.length} pembayaran)
           </p>
         </div>
 
@@ -128,7 +179,7 @@ export function PaymentView({ onOpenInvoice }) {
             Rp{totalNominalAll.toLocaleString('id-ID')}
           </p>
           <p className="text-[11px] text-stone-500 mt-1">
-            Dari {payments.length} transaksi tercatat
+            Dari {verifiedPayments.length} transaksi terverifikasi
           </p>
         </div>
 
@@ -150,73 +201,148 @@ export function PaymentView({ onOpenInvoice }) {
         </div>
       </div>
 
-      {/* Search Input */}
-      <div className="bg-white p-3 rounded-2xl border border-stone-200 shadow-xs max-w-md relative">
-        <Search className="w-4 h-4 text-stone-400 absolute left-4 top-1/2 -translate-y-1/2" />
-        <input
-          type="text"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Cari booking, nama, nominal, jenis..."
-          className="w-full pl-9 pr-3 py-1.5 text-xs outline-hidden"
-        />
+      {/* Pending Verification Alert Banner */}
+      {pendingPayments.length > 0 && (
+        <div className="p-4 rounded-2xl bg-amber-50/90 border border-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+          <div className="flex items-start gap-2.5 text-amber-900">
+            <Clock className="w-4 h-4 text-amber-700 flex-shrink-0 mt-0.5" />
+            <div>
+              <p className="font-bold">
+                {pendingPayments.length} Bukti Transfer Menunggu Verifikasi
+              </p>
+              <p className="text-amber-800/90 text-[11px] mt-0.5">
+                Periksa bukti pembayaran yang diunggah customer lalu klik Verifikasi agar status booking &amp; rekap keuangan otomatis terbarui.
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setStatusFilter(statusFilter === 'PENDING' ? 'ALL' : 'PENDING')}
+            className="px-3.5 py-2 rounded-xl bg-white border border-amber-300 text-amber-900 hover:bg-amber-100/60 font-semibold text-[11px] cursor-pointer self-start sm:self-auto whitespace-nowrap"
+          >
+            {statusFilter === 'PENDING' ? 'Tampilkan Semua' : `Filter Menunggu (${pendingPayments.length})`}
+          </button>
+        </div>
+      )}
+
+      {/* Search & Status Filter Strip */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="bg-white p-3 rounded-2xl border border-stone-200 shadow-xs flex-1 max-w-md relative">
+          <Search className="w-4 h-4 text-stone-400 absolute left-4 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Cari booking, nama, nominal, metode..."
+            className="w-full pl-9 pr-3 py-1.5 text-xs outline-hidden"
+          />
+        </div>
+
+        <div className="flex flex-wrap items-center gap-1.5 text-xs">
+          {[
+            { id: 'ALL', label: `Semua (${payments.length})` },
+            { id: 'PENDING', label: `Menunggu (${pendingPayments.length})` },
+            { id: 'PAID', label: `Terverifikasi (${verifiedPayments.length})` }
+          ].map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setStatusFilter(tab.id)}
+              className={`px-3 py-1.5 rounded-full text-[11px] font-semibold border transition-colors cursor-pointer ${
+                statusFilter === tab.id
+                  ? 'bg-[#FAF0F3] text-[#7A1C30] border-[#E5C3CE]'
+                  : 'bg-white text-stone-600 border-stone-200 hover:bg-stone-50'
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* Mobile Stacked Payment Cards */}
       <div className="md:hidden space-y-3">
-        {filtered.map((p) => (
-          <div key={p.id} className="bg-white rounded-2xl border border-stone-200/80 shadow-xs p-4 space-y-2.5 text-xs">
-            <div className="flex items-start justify-between gap-2">
-              <div className="min-w-0">
-                <div className="flex items-center flex-wrap gap-1.5">
-                  <span className="font-mono font-bold text-stone-900">{p.bookingId}</span>
-                  <span className={`px-2 py-0.5 rounded-full text-[9.5px] font-bold ${
-                    p.type === 'DP' ? 'bg-purple-100 text-purple-800' : 'bg-rose-100 text-[#7A1C30]'
-                  }`}>
-                    {p.type}
-                  </span>
-                  {p.isLuarKota && (
-                    <span className="px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-amber-100 text-amber-800">
-                      Luar Kota
+        {filtered.map((p) => {
+          const stMeta = getPaymentStatusMeta(p.status);
+          return (
+            <div key={p.id} className="bg-white rounded-2xl border border-stone-200/80 shadow-xs p-4 space-y-2.5 text-xs">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="flex items-center flex-wrap gap-1.5">
+                    <span className="font-mono font-bold text-stone-900">{p.bookingId}</span>
+                    <span className={`px-2 py-0.5 rounded-full text-[9.5px] font-bold ${
+                      p.type === 'DP' ? 'bg-purple-50 text-purple-800 border border-purple-200' : 'bg-[#FAF0F3] text-[#7A1C30] border border-[#E5C3CE]'
+                    }`}>
+                      {p.type}
                     </span>
+                    {p.method && (
+                      <span className="px-1.5 py-0.5 rounded-full text-[9px] font-medium bg-stone-100 text-stone-600">
+                        {p.method}
+                      </span>
+                    )}
+                    {p.isLuarKota && (
+                      <span className="px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
+                        Luar Kota
+                      </span>
+                    )}
+                  </div>
+                  <p className="font-bold text-stone-900 text-sm mt-1 truncate">{p.customerName}</p>
+                  <p className="text-[10.5px] text-stone-400">{p.date}</p>
+                </div>
+                <div className="text-right flex-shrink-0">
+                  <p className="font-bold text-stone-900 tabular-nums">Rp{p.amount.toLocaleString('id-ID')}</p>
+                  {p.shippingFee > 0 && (
+                    <p className="text-[10px] text-amber-700 font-semibold tabular-nums">
+                      +Ongkir Rp{p.shippingFee.toLocaleString('id-ID')}
+                    </p>
                   )}
                 </div>
-                <p className="font-bold text-stone-900 text-sm mt-1 truncate">{p.customerName}</p>
-                <p className="text-[10.5px] text-stone-400">{p.date}</p>
               </div>
-              <div className="text-right flex-shrink-0">
-                <p className="font-bold text-stone-900 tabular-nums">Rp{p.amount.toLocaleString('id-ID')}</p>
-                {p.shippingFee > 0 && (
-                  <p className="text-[10px] text-amber-700 font-semibold tabular-nums">
-                    +Ongkir Rp{p.shippingFee.toLocaleString('id-ID')}
-                  </p>
-                )}
-              </div>
-            </div>
 
-            <div className="flex items-center justify-between pt-2 border-t border-stone-100">
-              <span className="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[10px] font-bold">
-                {p.status}
-              </span>
-              <div className="flex items-center gap-1.5">
-                <a
-                  href={`https://api.whatsapp.com/send?phone=${STUDIO_CONFIG.whatsappNumber}&text=Kwitansi%20pembayaran%20${p.bookingId}%20telah%20diverifikasi.`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 text-[11px] font-semibold"
-                >
-                  WA Tagihan
-                </a>
-                <button
-                  onClick={() => onOpenInvoice(p.bookingId)}
-                  className="px-2.5 py-1 rounded-lg border border-stone-200 text-stone-700 text-[11px] font-medium cursor-pointer"
-                >
-                  Invoice
-                </button>
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-stone-100">
+                <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold ${stMeta.cls}`}>
+                  {stMeta.label}
+                </span>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {p.proofImage && (
+                    <button
+                      type="button"
+                      onClick={() => setPreviewPayment(p)}
+                      className="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
+                    >
+                      <Eye className="w-3 h-3" />
+                      <span>Bukti</span>
+                    </button>
+                  )}
+                  {p.status === 'PENDING' && onVerifyPayment && (
+                    <button
+                      type="button"
+                      onClick={() => onVerifyPayment(p.id)}
+                      className="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 text-[11px] font-semibold cursor-pointer"
+                    >
+                      Verifikasi
+                    </button>
+                  )}
+                  <a
+                    href={`https://api.whatsapp.com/send?phone=${waNumber}&text=${encodeURIComponent(`Halo ${p.customerName}, pembayaran ${p.bookingId} sebesar Rp${p.amount.toLocaleString('id-ID')} telah kami verifikasi. Terima kasih!`)}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 text-[11px] font-semibold"
+                  >
+                    WA
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => onOpenInvoice(p.bookingId)}
+                    className="px-2.5 py-1 rounded-lg border border-stone-200 text-stone-700 text-[11px] font-medium cursor-pointer"
+                  >
+                    Invoice
+                  </button>
+                </div>
               </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
 
       {/* Desktop Payments Table */}
@@ -236,68 +362,96 @@ export function PaymentView({ onOpenInvoice }) {
               </tr>
             </thead>
             <tbody className="divide-y divide-stone-100 text-stone-700">
-              {filtered.map((p) => (
-                <tr key={p.id} className="hover:bg-rose-50/40 transition-colors">
-                  <td className="py-3.5 px-4 font-medium text-stone-600 whitespace-nowrap">{p.date}</td>
-                  
-                  <td className="py-3.5 px-4 whitespace-nowrap">
-                    <span className="font-mono font-bold text-stone-900">{p.bookingId}</span>
-                    {p.isLuarKota && (
-                      <span className="ml-2 px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-amber-100 text-amber-800">
-                        Luar Kota
+              {filtered.map((p) => {
+                const stMeta = getPaymentStatusMeta(p.status);
+                return (
+                  <tr key={p.id} className={`transition-colors ${p.status === 'PENDING' ? 'bg-amber-50/35 hover:bg-amber-50/65' : 'hover:bg-rose-50/40'}`}>
+                    <td className="py-3.5 px-4 font-medium text-stone-600 whitespace-nowrap">{p.date}</td>
+                    
+                    <td className="py-3.5 px-4 whitespace-nowrap">
+                      <span className="font-mono font-bold text-stone-900">{p.bookingId}</span>
+                      {p.isLuarKota && (
+                        <span className="ml-2 px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
+                          Luar Kota
+                        </span>
+                      )}
+                    </td>
+
+                    <td className="py-3.5 px-4">
+                      <span className="font-bold text-stone-900 block">{p.customerName}</span>
+                      {p.method && (
+                        <span className="text-[10px] text-stone-400">{p.method}</span>
+                      )}
+                    </td>
+                    
+                    <td className="py-3.5 px-3 text-center">
+                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                        p.type === 'DP' ? 'bg-purple-50 text-purple-800 border border-purple-200' : 'bg-[#FAF0F3] text-[#7A1C30] border border-[#E5C3CE]'
+                      }`}>
+                        {p.type}
                       </span>
-                    )}
-                  </td>
+                    </td>
 
-                  <td className="py-3.5 px-4 font-bold text-stone-900">{p.customerName}</td>
-                  
-                  <td className="py-3.5 px-3 text-center">
-                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                      p.type === 'DP' ? 'bg-purple-100 text-purple-800' : 'bg-rose-100 text-[#7A1C30]'
-                    }`}>
-                      {p.type}
-                    </span>
-                  </td>
+                    <td className="py-3.5 px-3 text-right tabular-nums font-bold text-stone-900 whitespace-nowrap">
+                      Rp{p.amount.toLocaleString('id-ID')}
+                    </td>
 
-                  <td className="py-3.5 px-3 text-right tabular-nums font-bold text-stone-900 whitespace-nowrap">
-                    Rp{p.amount.toLocaleString('id-ID')}
-                  </td>
+                    <td className="py-3.5 px-3 text-right tabular-nums text-stone-500 whitespace-nowrap">
+                      {p.shippingFee > 0 ? `Rp${p.shippingFee.toLocaleString('id-ID')}` : '-'}
+                    </td>
 
-                  <td className="py-3.5 px-3 text-right tabular-nums text-stone-500 whitespace-nowrap">
-                    {p.shippingFee > 0 ? `Rp${p.shippingFee.toLocaleString('id-ID')}` : '-'}
-                  </td>
+                    <td className="py-3.5 px-3 text-center whitespace-nowrap">
+                      <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold ${stMeta.cls}`}>
+                        {stMeta.label}
+                      </span>
+                    </td>
 
-                  <td className="py-3.5 px-3 text-center">
-                    <span className="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[10px] font-bold">
-                      {p.status}
-                    </span>
-                  </td>
-
-                  <td className="py-3.5 px-4 text-center">
-                    <div className="flex items-center justify-center gap-1.5">
-                      <a
-                        href={`https://api.whatsapp.com/send?phone=${STUDIO_CONFIG.whatsappNumber}&text=Kwitansi%20pembayaran%20${p.bookingId}%20telah%20diverifikasi.`}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="px-2 py-1 rounded-md bg-emerald-50 text-emerald-800 hover:bg-emerald-100 border border-emerald-200 text-[10px] font-semibold"
-                      >
-                        WA Tagihan
-                      </a>
-                      <button
-                        onClick={() => onOpenInvoice(p.bookingId)}
-                        className="px-2 py-1 rounded-md border border-stone-200 text-stone-700 hover:bg-stone-50 text-[10px] cursor-pointer"
-                      >
-                        Invoice
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
+                    <td className="py-3.5 px-4 text-center">
+                      <div className="flex items-center justify-center gap-1.5 flex-wrap">
+                        {p.proofImage && (
+                          <button
+                            type="button"
+                            onClick={() => setPreviewPayment(p)}
+                            className="px-2 py-1 rounded-md bg-amber-50 text-amber-800 hover:bg-amber-100 border border-amber-200 text-[10px] font-semibold inline-flex items-center gap-1 cursor-pointer"
+                          >
+                            <Eye className="w-3 h-3" />
+                            <span>Lihat Bukti</span>
+                          </button>
+                        )}
+                        {p.status === 'PENDING' && onVerifyPayment && (
+                          <button
+                            type="button"
+                            onClick={() => onVerifyPayment(p.id)}
+                            className="px-2 py-1 rounded-md bg-emerald-50 text-emerald-800 hover:bg-emerald-100 border border-emerald-200 text-[10px] font-semibold cursor-pointer"
+                          >
+                            Verifikasi
+                          </button>
+                        )}
+                        <a
+                          href={`https://api.whatsapp.com/send?phone=${waNumber}&text=${encodeURIComponent(`Halo ${p.customerName}, kwitansi pembayaran ${p.bookingId} sebesar Rp${p.amount.toLocaleString('id-ID')} telah kami verifikasi. Terima kasih!`)}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="px-2 py-1 rounded-md bg-emerald-50 text-emerald-800 hover:bg-emerald-100 border border-emerald-200 text-[10px] font-semibold"
+                        >
+                          WA Tagihan
+                        </a>
+                        <button
+                          type="button"
+                          onClick={() => onOpenInvoice(p.bookingId)}
+                          className="px-2 py-1 rounded-md border border-stone-200 text-stone-700 hover:bg-stone-50 text-[10px] cursor-pointer"
+                        >
+                          Invoice
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
             <tfoot className="bg-stone-50/90 border-t border-stone-200 text-xs">
               <tr>
                 <td colSpan={4} className="py-3.5 px-4 font-bold text-stone-700">
-                  Total ({filtered.length} baris ditampilkan)
+                  Total Terverifikasi ({filteredVerified.length} dari {filtered.length} baris)
                 </td>
                 <td className="py-3.5 px-3 text-right tabular-nums font-bold text-stone-900 whitespace-nowrap">
                   Rp{filteredNominal.toLocaleString('id-ID')}
@@ -313,6 +467,101 @@ export function PaymentView({ onOpenInvoice }) {
           </table>
         </div>
       </div>
+
+      {/* Proof Preview & Verification Modal */}
+      {previewPayment && (
+        <div className="fixed inset-0 z-50 bg-stone-900/60 backdrop-blur-xs flex items-center justify-center p-4 animate-fadeIn">
+          <div className="bg-white rounded-3xl max-w-lg w-full max-h-[92vh] overflow-y-auto p-5 sm:p-6 shadow-2xl border border-rose-100 relative space-y-4 text-xs">
+            <button
+              type="button"
+              onClick={() => setPreviewPayment(null)}
+              className="absolute top-4 right-4 w-8 h-8 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-500 flex items-center justify-center cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+
+            <div>
+              <span className="text-[10.5px] font-bold uppercase tracking-widest text-[#7A1C30] flex items-center gap-1.5">
+                <ImageIcon className="w-3.5 h-3.5" />
+                <span>Bukti Pembayaran Online</span>
+              </span>
+              <h3 className="font-serif text-xl font-bold text-stone-900 mt-0.5">
+                {previewPayment.customerName} &bull; <span className="font-mono text-[#7A1C30]">{previewPayment.bookingId}</span>
+              </h3>
+            </div>
+
+            <div className="bg-stone-50 rounded-2xl p-3 border border-stone-200 flex items-center justify-center">
+              <img
+                src={previewPayment.proofImage}
+                alt={`Bukti transfer ${previewPayment.bookingId}`}
+                className="max-h-80 w-auto object-contain rounded-xl"
+              />
+            </div>
+
+            <div className="bg-[#FAF6F7] rounded-2xl p-3.5 border border-rose-100 space-y-1.5">
+              <div className="flex justify-between">
+                <span className="text-stone-500">Jenis / Metode:</span>
+                <strong className="text-stone-800">{previewPayment.type} ({previewPayment.method || 'Transfer Bank'})</strong>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-stone-500">Nominal:</span>
+                <strong className="text-[#7A1C30] tabular-nums">Rp{previewPayment.amount.toLocaleString('id-ID')}</strong>
+              </div>
+              {previewPayment.senderNote && (
+                <div className="flex justify-between gap-3">
+                  <span className="text-stone-500">Catatan Pengirim:</span>
+                  <span className="text-stone-700 text-right">{previewPayment.senderNote}</span>
+                </div>
+              )}
+              <div className="flex justify-between items-center pt-1 border-t border-rose-200/50">
+                <span className="text-stone-500">Status Saat Ini:</span>
+                <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold ${getPaymentStatusMeta(previewPayment.status).cls}`}>
+                  {getPaymentStatusMeta(previewPayment.status).label}
+                </span>
+              </div>
+            </div>
+
+            {previewPayment.status === 'PENDING' ? (
+              <div className="flex flex-col sm:flex-row gap-2 pt-1">
+                {onVerifyPayment && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onVerifyPayment(previewPayment.id);
+                      setPreviewPayment(null);
+                    }}
+                    className="flex-1 py-3 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <CheckCircle2 className="w-4 h-4" />
+                    <span>Verifikasi Pembayaran</span>
+                  </button>
+                )}
+                {onRejectPayment && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onRejectPayment(previewPayment.id);
+                      setPreviewPayment(null);
+                    }}
+                    className="py-3 px-5 rounded-full bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 font-semibold text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <XCircle className="w-4 h-4" />
+                    <span>Tolak Bukti</span>
+                  </button>
+                )}
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setPreviewPayment(null)}
+                className="w-full py-2.5 rounded-full border border-stone-200 text-stone-600 hover:bg-stone-50 font-semibold text-xs cursor-pointer"
+              >
+                Tutup Pratinjau
+              </button>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Record Payment Modal */}
       {isRecordModalOpen && (

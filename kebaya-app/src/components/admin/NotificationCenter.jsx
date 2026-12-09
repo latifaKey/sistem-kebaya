@@ -44,13 +44,15 @@ const TYPE_META = {
 
 export function NotificationCenter({
   bookings = [],
+  payments = [],
   maintenanceItems = [],
   stages = [],
   customNotifications = [],
   lateFeePerDay,
   onOpenInvoice,
   onOpenBookingDetail,
-  onOpenMaintenance
+  onOpenMaintenance,
+  onOpenPayments
 }) {
   const [filterType, setFilterType] = useState('all');
   const [today] = useState(() => {
@@ -121,6 +123,22 @@ export function NotificationCenter({
       }
     });
 
+    // 2.5. Pending payment proofs waiting for admin verification
+    payments
+      .filter((p) => p.status === 'PENDING')
+      .forEach((p) => {
+        list.push({
+          id: `live-proof-${p.id}`,
+          type: 'payment',
+          urgent: true,
+          title: 'Bukti Transfer Menunggu Verifikasi',
+          message: `${p.customerName} (${p.bookingId}) telah mengunggah bukti ${p.type} sebesar Rp${p.amount.toLocaleString('id-ID')} via ${p.method || 'Transfer Bank'}.`,
+          date: p.date,
+          actionLabel: 'Verifikasi Bukti',
+          actionKind: 'payments'
+        });
+      });
+
     // 3. Unpaid / remaining balance payment alerts
     bookings.forEach((b) => {
       if (b.status === 'Cancelled') return;
@@ -171,7 +189,7 @@ export function NotificationCenter({
     });
 
     return list;
-  }, [bookings, maintenanceItems, stages, customNotifications, lateFeePerDay, today]);
+  }, [bookings, payments, maintenanceItems, stages, customNotifications, lateFeePerDay, today]);
 
   const counts = {
     all: liveNotifications.length,
@@ -193,6 +211,8 @@ export function NotificationCenter({
       onOpenInvoice(item.bookingId || item.booking.id);
     } else if (item.actionKind === 'maintenance' && onOpenMaintenance) {
       onOpenMaintenance();
+    } else if (item.actionKind === 'payments' && onOpenPayments) {
+      onOpenPayments();
     }
   };
 

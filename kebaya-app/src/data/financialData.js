@@ -192,6 +192,8 @@ export const STUDIO_CONFIG = {
   bankName: "Bank BCA",
   bankAccount: "1234-5678-90",
   bankHolder: "FlashKeyBaya Studio",
+  qrisImage: "",
+  paymentNote: "Transfer DP maksimal 1×24 jam setelah reservasi agar jadwal terkunci otomatis.",
   policies: {
     freeResize: true,
     freeLaundry: true,
