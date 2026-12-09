@@ -27,6 +27,7 @@ export function BookingListView({
   lateFeePerDay,
   onOpenBookingDetail,
   onOpenInvoice,
+  onMarkDpPaid,
   onMarkAsPaid,
   onUpdateStatus,
   onNewBookingClick
@@ -175,10 +176,27 @@ export function BookingListView({
                 </div>
                 <div className="text-right flex-shrink-0">
                   <p className="font-bold text-stone-900 tabular-nums">Rp{b.totalPrice.toLocaleString('id-ID')}</p>
-                  {b.remainingAmount > 0 && (
+                  {b.paidAmount > 0 && b.remainingAmount > 0 && (
+                    <p className="text-[10px] font-semibold text-emerald-700 tabular-nums">
+                      DP -Rp{b.paidAmount.toLocaleString('id-ID')}
+                    </p>
+                  )}
+                  {b.paymentStatus === 'WAITING_VERIFICATION' && (
+                    <p className="text-[10px] font-semibold text-amber-700 tabular-nums">
+                      Bukti DP: Rp{(b.dpRequired || Math.round(b.totalPrice / 2)).toLocaleString('id-ID')}
+                    </p>
+                  )}
+                  {b.paymentStatus === 'UNPAID' && (
+                    <p className="text-[10px] font-medium text-stone-500 tabular-nums">
+                      DP: Rp{(b.dpRequired || Math.round(b.totalPrice / 2)).toLocaleString('id-ID')}
+                    </p>
+                  )}
+                  {b.remainingAmount > 0 ? (
                     <p className="text-[10px] font-semibold text-rose-600 tabular-nums">
                       Sisa Rp{b.remainingAmount.toLocaleString('id-ID')}
                     </p>
+                  ) : (
+                    <p className="text-[10px] font-semibold text-emerald-700">Lunas</p>
                   )}
                 </div>
               </div>
@@ -216,7 +234,15 @@ export function BookingListView({
                     ariaLabel={`Ubah status ${b.id}`}
                   />
                 )}
-                <div className="flex items-center gap-1.5">
+                <div className="flex items-center flex-wrap gap-1.5">
+                  {b.paymentStatus === 'UNPAID' && onMarkDpPaid && (
+                    <button
+                      onClick={() => onMarkDpPaid(b.id)}
+                      className="px-2.5 py-1.5 rounded-lg bg-purple-50 text-purple-800 border border-purple-200 text-[11px] font-semibold cursor-pointer"
+                    >
+                      Terima DP
+                    </button>
+                  )}
                   {!isPaid && (
                     <button
                       onClick={() => onMarkAsPaid(b.id)}
@@ -270,7 +296,7 @@ export function BookingListView({
                 return (
                   <tr key={b.id} className="hover:bg-rose-50/40 transition-colors">
                     {/* Booking ID & Luar Kota Chip */}
-                    <td className="py-3.5 px-4">
+                    <td className="py-3.5 px-4 whitespace-nowrap">
                       <p className="font-mono font-bold text-stone-900">{b.id}</p>
                       {isLuarKota ? (
                         <span className="inline-block mt-0.5 px-2 py-0.5 rounded-full text-[9px] font-bold bg-amber-100 text-amber-800">
@@ -291,18 +317,18 @@ export function BookingListView({
 
                     {/* Kebaya info */}
                     <td className="py-3.5 px-3">
-                      <p className="font-semibold text-stone-800">{b.kebayaId}</p>
+                      <p className="font-semibold text-stone-800 whitespace-nowrap">{b.kebayaId}</p>
                       <p className="text-[10px] text-stone-400 truncate max-w-[120px]">{b.kebayaName}</p>
                     </td>
 
                     {/* Sewa Date */}
-                    <td className="py-3.5 px-3">
+                    <td className="py-3.5 px-3 whitespace-nowrap">
                       <p className="font-medium text-stone-800">{b.pickupDate.split(' ')[0]}</p>
                       <span className="text-[10px] text-stone-400">{isLuarKota ? 'Kirim H-2' : 'Ambil H-1'}</span>
                     </td>
 
                     {/* Kembali Date */}
-                    <td className="py-3.5 px-3">
+                    <td className="py-3.5 px-3 whitespace-nowrap">
                       <p className={`font-medium ${overdue.isOverdue ? 'text-red-700 font-bold' : 'text-stone-800'}`}>
                         {b.returnDate.split(' ')[0]}
                       </p>
@@ -316,11 +342,30 @@ export function BookingListView({
                       )}
                     </td>
 
-                    {/* Total Price */}
+                    {/* Total Price & Clear DP Deduction */}
                     <td className="py-3.5 px-3 text-right tabular-nums whitespace-nowrap">
                       <p className="font-bold text-stone-900">Rp{b.totalPrice.toLocaleString('id-ID')}</p>
-                      {b.remainingAmount > 0 && (
-                        <p className="text-[10px] text-rose-600">Sisa: Rp{b.remainingAmount.toLocaleString('id-ID')}</p>
+                      {b.paidAmount > 0 && b.remainingAmount > 0 && (
+                        <p className="text-[10px] font-semibold text-emerald-700">
+                          DP: -Rp{b.paidAmount.toLocaleString('id-ID')}
+                        </p>
+                      )}
+                      {b.paymentStatus === 'WAITING_VERIFICATION' && (
+                        <p className="text-[10px] font-semibold text-amber-700">
+                          Bukti DP: -Rp{(b.dpRequired || Math.round(b.totalPrice / 2)).toLocaleString('id-ID')}
+                        </p>
+                      )}
+                      {b.paymentStatus === 'UNPAID' && (
+                        <p className="text-[10px] text-stone-500">
+                          Tagihan DP: Rp{(b.dpRequired || Math.round(b.totalPrice / 2)).toLocaleString('id-ID')}
+                        </p>
+                      )}
+                      {b.remainingAmount > 0 ? (
+                        <p className="text-[10px] font-semibold text-rose-600">
+                          Sisa: Rp{b.remainingAmount.toLocaleString('id-ID')}
+                        </p>
+                      ) : (
+                        <p className="text-[10px] font-semibold text-emerald-700">Lunas</p>
                       )}
                     </td>
 
@@ -367,8 +412,17 @@ export function BookingListView({
                     </td>
 
                     {/* Actions Column */}
-                    <td className="py-3.5 px-4 text-center">
+                    <td className="py-3.5 px-4 text-center whitespace-nowrap">
                       <div className="flex items-center justify-center gap-1.5">
+                        {b.paymentStatus === 'UNPAID' && onMarkDpPaid && (
+                          <button
+                            onClick={() => onMarkDpPaid(b.id)}
+                            className="px-2.5 py-1 rounded-lg bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200 text-[11px] font-semibold transition-colors cursor-pointer"
+                            title="Catat DP sudah diterima & potong sisa tagihan"
+                          >
+                            Terima DP
+                          </button>
+                        )}
                         {!isPaid && (
                           <button
                             onClick={() => onMarkAsPaid(b.id)}

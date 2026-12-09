@@ -22,6 +22,7 @@ export function BookingDetailModal({
   onClose,
   onOpenInvoice,
   onUpdateStatus,
+  onMarkDpPaid,
   onMarkAsPaid,
   onVerifyPayment,
   onRejectPayment,
@@ -167,9 +168,20 @@ export function BookingDetailModal({
               <span className="text-[#7A1C30]">Rp{booking.totalPrice.toLocaleString('id-ID')}</span>
             </div>
 
+            {booking.paidAmount === 0 && (booking.dpRequired || 0) > 0 && (
+              <div className="flex justify-between text-amber-800 font-medium">
+                <span>
+                  {booking.paymentStatus === 'WAITING_VERIFICATION'
+                    ? 'DP Diajukan (Menunggu Verif):'
+                    : 'Target DP Keep (Belum Masuk):'}
+                </span>
+                <span>Rp{booking.dpRequired.toLocaleString('id-ID')}</span>
+              </div>
+            )}
+
             <div className="flex justify-between font-semibold text-emerald-700">
-              <span>Sudah Dibayar (DP):</span>
-              <span>Rp{booking.paidAmount.toLocaleString('id-ID')}</span>
+              <span>Sudah Dibayar (Terverifikasi):</span>
+              <span>-Rp{booking.paidAmount.toLocaleString('id-ID')}</span>
             </div>
 
             <div className="flex justify-between font-bold text-rose-700">
@@ -457,6 +469,19 @@ export function BookingDetailModal({
               className="px-4 py-2 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-semibold text-xs transition-colors cursor-pointer"
             >
               Tandai Kembali (&rarr; Selesai)
+            </button>
+          )}
+
+          {/* Konfirmasi DP Masuk (jika belum DP) */}
+          {booking.paymentStatus === 'UNPAID' && onMarkDpPaid && (
+            <button
+              onClick={() => onMarkDpPaid(booking.id)}
+              className="px-4 py-2 rounded-full bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200 font-semibold text-xs transition-colors flex items-center gap-1.5 cursor-pointer"
+            >
+              <CheckCircle2 className="w-4 h-4" />
+              <span>
+                Terima DP (Rp{(booking.dpRequired || Math.round(booking.totalPrice / 2)).toLocaleString('id-ID')})
+              </span>
             </button>
           )}
 

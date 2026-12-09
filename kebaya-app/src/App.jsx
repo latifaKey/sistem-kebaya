@@ -219,7 +219,71 @@ export default function App() {
     showToast(`Status janji temu ${aptId} diperbarui.`);
   };
 
+  const handleMarkDpPaid = (bookingId) => {
+    const target = bookings.find((b) => b.id === bookingId);
+    if (!target) return;
+
+    const dpVal =
+      target.dpRequired ||
+      (studioConfig.dpType === 'fixed'
+        ? Math.min(target.totalPrice, studioConfig.downPaymentDefault ?? 150000)
+        : Math.round(target.totalPrice * ((studioConfig.dpPercent ?? 50) / 100)));
+
+    const nextPaid = Math.min(target.totalPrice, (target.paidAmount || 0) + dpVal);
+    const nextRem = Math.max(0, target.totalPrice - nextPaid);
+    const nextPayStatus = nextRem <= 0 ? 'PAID' : 'DP';
+
+    setBookings((prev) =>
+      prev.map((b) =>
+        b.id === bookingId
+          ? {
+              ...b,
+              paidAmount: nextPaid,
+              remainingAmount: nextRem,
+              paymentStatus: nextPayStatus
+            }
+          : b
+      )
+    );
+
+    setPayments((prev) => [
+      {
+        id: `PAY-${Date.now().toString().slice(-5)}`,
+        date: new Date().toLocaleDateString('id-ID', {
+          day: 'numeric',
+          month: 'short',
+          year: 'numeric'
+        }),
+        bookingId: target.id,
+        customerName: target.customerName,
+        isLuarKota: target.rentalType.includes('Luar Kota'),
+        type: 'DP',
+        method: 'Konfirmasi Admin',
+        amount: dpVal,
+        shippingFee: 0,
+        status: 'PAID'
+      },
+      ...prev
+    ]);
+
+    if (activeBookingDetail && activeBookingDetail.id === bookingId) {
+      setActiveBookingDetail({
+        ...activeBookingDetail,
+        paidAmount: nextPaid,
+        remainingAmount: nextRem,
+        paymentStatus: nextPayStatus
+      });
+    }
+
+    showToast(
+      `DP Rp${dpVal.toLocaleString('id-ID')} untuk ${bookingId} diterima! Sisa tagihan: Rp${nextRem.toLocaleString('id-ID')}.`
+    );
+  };
+
   const handleMarkAsPaid = (bookingId) => {
+    const target = bookings.find((b) => b.id === bookingId);
+    const remainingToPay = target ? Math.max(0, target.remainingAmount || 0) : 0;
+
     setBookings(bookings.map(b => {
       if (b.id === bookingId) {
         return {
@@ -231,6 +295,28 @@ export default function App() {
       }
       return b;
     }));
+
+    if (target && remainingToPay > 0) {
+      setPayments((prev) => [
+        {
+          id: `PAY-${Date.now().toString().slice(-5)}`,
+          date: new Date().toLocaleDateString('id-ID', {
+            day: 'numeric',
+            month: 'short',
+            year: 'numeric'
+          }),
+          bookingId: target.id,
+          customerName: target.customerName,
+          isLuarKota: target.rentalType.includes('Luar Kota'),
+          type: 'Pelunasan',
+          method: 'Konfirmasi Admin',
+          amount: remainingToPay,
+          shippingFee: 0,
+          status: 'PAID'
+        },
+        ...prev
+      ]);
+    }
 
     // Update active modals if currently viewed
     if (activeBookingDetail && activeBookingDetail.id === bookingId) {
@@ -686,6 +772,7 @@ export default function App() {
               lateFeePerDay={studioConfig.lateFeePerDay}
               onOpenBookingDetail={(b) => setActiveBookingDetail(b)}
               onOpenInvoice={(id) => setActiveInvoiceBookingId(id)}
+              onMarkDpPaid={handleMarkDpPaid}
               onMarkAsPaid={handleMarkAsPaid}
               onUpdateStatus={handleUpdateStatus}
               onNewBookingClick={() => {
@@ -826,6 +913,7 @@ export default function App() {
                 setActiveInvoiceBookingId(id);
               }}
               onUpdateStatus={handleUpdateStatus}
+              onMarkDpPaid={handleMarkDpPaid}
               onMarkAsPaid={handleMarkAsPaid}
               onVerifyPayment={handleVerifyPayment}
               onRejectPayment={handleRejectPayment}
