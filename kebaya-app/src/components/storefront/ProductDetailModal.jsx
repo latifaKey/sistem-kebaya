@@ -318,7 +318,12 @@ export function ProductDetailModal({ kebaya, onClose, onOpenBooking, onOpenAppoi
               {/* CTA Action Buttons */}
               <div className="pt-2 flex flex-col sm:flex-row gap-3">
                 <button
-                  onClick={() => onOpenBooking(kebaya, selectedRentalDate ? `${selectedYear}-${String(selectedMonth + 1).padStart(2, '0')}-${String(selectedRentalDate).padStart(2, '0')}` : null)}
+                  onClick={() => {
+                    const formattedDate = selectedRentalDate
+                      ? `${selectedYear}-${String(selectedMonth + 1).padStart(2, '0')}-${String(selectedRentalDate).padStart(2, '0')}`
+                      : null;
+                    onOpenBooking(kebaya, formattedDate);
+                  }}
                   className="flex-1 py-3.5 px-6 rounded-full btn-glass-primary font-semibold text-sm shadow-md flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <Calendar className="w-4 h-4" />
@@ -327,13 +332,18 @@ export function ProductDetailModal({ kebaya, onClose, onOpenBooking, onOpenAppoi
 
                 <button
                   onClick={() => {
+                    const formattedDate = selectedRentalDate
+                      ? `${selectedYear}-${String(selectedMonth + 1).padStart(2, '0')}-${String(selectedRentalDate).padStart(2, '0')}`
+                      : null;
                     onClose();
-                    if (onOpenAppointment) onOpenAppointment(kebaya);
+                    if (onOpenAppointment) onOpenAppointment(kebaya, formattedDate);
                   }}
                   className="py-3.5 px-6 rounded-full btn-glass text-[#7A1C30] font-semibold text-sm transition-all flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <Calendar className="w-4 h-4 text-[#7A1C30]" />
-                  <span>Jadwal Fitting Studio</span>
+                  <span>
+                    Jadwal Fitting Studio{selectedRentalDate ? ` (${selectedRentalDate} ${monthNames[selectedMonth].slice(0, 3)})` : ''}
+                  </span>
                 </button>
               </div>
 

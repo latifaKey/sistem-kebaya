@@ -282,3 +282,61 @@ export const INITIAL_BOOKINGS = [
     fittingNotes: "Paket sewa Couple Set Kebaya + Beskap Pria lengkap kain bawahan."
   }
 ];
+
+export const INITIAL_APPOINTMENTS = [
+  {
+    id: "APT-101",
+    name: "Rani Maulida",
+    phone: "081234567801",
+    date: "2026-11-21",
+    time: "10:00 - 11:30 WIB",
+    studio: "The Trowulan Garden A07",
+    purpose: "Wisuda Sarjana Unesa",
+    dresses: ["FKB-01 Ariana Rose Gold", "FKB-04 Zizi Denim"],
+    status: "Confirmed"
+  },
+  {
+    id: "APT-102",
+    name: "Siti Rahmawati",
+    phone: "085712345678",
+    date: "2026-11-21",
+    time: "13:00 - 14:30 WIB",
+    studio: "Sidomulyo VI/18 Prajurit Kulon",
+    purpose: "Acara Lamaran & Engagement",
+    dresses: ["FKB-02 Selena Burgundy"],
+    status: "Confirmed"
+  },
+  {
+    id: "APT-103",
+    name: "Dwi Astuti",
+    phone: "081399887711",
+    date: "2026-11-22",
+    time: "10:30 - 12:00 WIB",
+    studio: "The Trowulan Garden A07",
+    purpose: "Prewedding Outdoor Trowulan",
+    dresses: ["FKB-11 Couple Set Selena & Beskap"],
+    status: "Confirmed"
+  },
+  {
+    id: "APT-104",
+    name: "Bella Safitri",
+    phone: "082155667788",
+    date: "2026-11-22",
+    time: "15:00 - 16:30 WIB",
+    studio: "Sidomulyo VI/18 Prajurit Kulon",
+    purpose: "Wisuda ITS Surabaya",
+    dresses: ["FKB-06 Alara Sage Green", "FKB-09 Aisha Ice Blue"],
+    status: "Completed"
+  },
+  {
+    id: "APT-105",
+    name: "Kartika Sari",
+    phone: "085233441199",
+    date: "2026-11-23",
+    time: "16:30 - 18:00 WIB",
+    studio: "The Trowulan Garden A07",
+    purpose: "Kondangan Resepsi Keluarga",
+    dresses: ["FKB-07 Janggan Modern Hitam"],
+    status: "Pending"
+  }
+];

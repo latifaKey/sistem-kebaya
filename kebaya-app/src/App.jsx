@@ -35,7 +35,7 @@ import { SettingsView } from './components/admin/SettingsView';
 
 // Data
 import { INITIAL_KEBAYA_LIST } from './data/kebayaData';
-import { INITIAL_BOOKINGS } from './data/bookingsData';
+import { INITIAL_APPOINTMENTS, INITIAL_BOOKINGS } from './data/bookingsData';
 import { INITIAL_EXPENSES, STUDIO_CONFIG } from './data/financialData';
 import { getOverdueInfo } from './utils/rentalStatus';
 
@@ -98,6 +98,14 @@ export default function App() {
   // Core stateful data
   const [kebayas, setKebayas] = useState(INITIAL_KEBAYA_LIST);
   const [bookings, setBookings] = useState(INITIAL_BOOKINGS);
+  const [appointments, setAppointments] = useState(() => {
+    try {
+      const saved = localStorage.getItem('flashkeybaya_appointments_v1');
+      return saved ? JSON.parse(saved) : INITIAL_APPOINTMENTS;
+    } catch {
+      return INITIAL_APPOINTMENTS;
+    }
+  });
   const [expenses, setExpenses] = useState(INITIAL_EXPENSES);
   const [maintenanceItems, setMaintenanceItems] = useState(() =>
     createInitialMaintenance(INITIAL_KEBAYA_LIST)
@@ -136,6 +144,8 @@ export default function App() {
   const [detailKebaya, setDetailKebaya] = useState(null);
   const [bookingKebaya, setBookingKebaya] = useState(null);
   const [bookingPreselectedDate, setBookingPreselectedDate] = useState(null);
+  const [appointmentKebaya, setAppointmentKebaya] = useState(null);
+  const [appointmentPreselectedDate, setAppointmentPreselectedDate] = useState(null);
 
   // Admin Modals
   const [activeBookingDetail, setActiveBookingDetail] = useState(null);
@@ -167,6 +177,42 @@ export default function App() {
     setNotifications([newNotif, ...notifications]);
 
     showToast(`Booking ${newBooking.id} berhasil dicatat ke sistem studio!`);
+  };
+
+  const handleAppointmentSuccess = (newApt) => {
+    setAppointments((prev) => {
+      const updated = [newApt, ...prev];
+      try {
+        localStorage.setItem('flashkeybaya_appointments_v1', JSON.stringify(updated));
+      } catch {
+        // ignore storage errors
+      }
+      return updated;
+    });
+
+    const newNotif = {
+      id: `notif-apt-${Date.now()}`,
+      type: 'schedule',
+      title: 'Janji Temu Fitting Baru',
+      message: `${newApt.name} menjadwalkan fitting (${newApt.dresses.join(', ')}) pada ${newApt.date} jam ${newApt.time} di ${newApt.studio}.`,
+      date: 'Baru saja',
+      urgent: true
+    };
+    setNotifications((prev) => [newNotif, ...prev]);
+    showToast(`Janji temu ${newApt.id} berhasil dikirim ke Admin Studio!`);
+  };
+
+  const handleUpdateAppointmentStatus = (aptId, nextStatus) => {
+    setAppointments((prev) => {
+      const updated = prev.map((a) => (a.id === aptId ? { ...a, status: nextStatus } : a));
+      try {
+        localStorage.setItem('flashkeybaya_appointments_v1', JSON.stringify(updated));
+      } catch {
+        // ignore storage errors
+      }
+      return updated;
+    });
+    showToast(`Status janji temu ${aptId} diperbarui.`);
   };
 
   const handleMarkAsPaid = (bookingId) => {
@@ -424,7 +470,17 @@ export default function App() {
 
             {activeClientTab === 'appointment' && (
               <div className="py-12">
-                <JanjiTemuModal onClose={() => setActiveClientTab('catalog')} />
+                <JanjiTemuModal
+                  key={`${appointmentKebaya?.id || 'any'}-${appointmentPreselectedDate || 'today'}`}
+                  preselectedDate={appointmentPreselectedDate}
+                  preselectedKebaya={appointmentKebaya}
+                  onAppointmentSuccess={handleAppointmentSuccess}
+                  onClose={() => {
+                    setAppointmentKebaya(null);
+                    setAppointmentPreselectedDate(null);
+                    setActiveClientTab('catalog');
+                  }}
+                />
               </div>
             )}
 
@@ -446,8 +502,10 @@ export default function App() {
                 setBookingKebaya(k);
                 setBookingPreselectedDate(date);
               }}
-              onOpenAppointment={() => {
+              onOpenAppointment={(k, date) => {
                 setDetailKebaya(null);
+                setAppointmentKebaya(k || null);
+                setAppointmentPreselectedDate(date || null);
                 setActiveClientTab('appointment');
               }}
             />
@@ -548,7 +606,10 @@ export default function App() {
 
           {/* Admin Feature Modules */}
           {activeAdminPage === 'appointment-admin' && (
-            <AppointmentAdminView />
+            <AppointmentAdminView
+              appointments={appointments}
+              onUpdateStatus={handleUpdateAppointmentStatus}
+            />
           )}
 
           {activeAdminPage === 'rental-calendar' && (
